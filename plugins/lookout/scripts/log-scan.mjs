@@ -928,7 +928,8 @@ function sinceHours(since, until) {
 
 function killTree(child) {
   try {
-    if (process.platform === 'win32') child.kill();
+    // Windows'ta kabuğu kapatmak içindeki komutu kapatmaz.
+    if (process.platform === 'win32') spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' }).on('error', () => child.kill());
     else process.kill(-child.pid, 'SIGKILL');
   } catch {
     // Süreç bu arada kendiliğinden bitmiş olabilir.

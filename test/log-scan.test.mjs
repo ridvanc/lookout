@@ -29,6 +29,10 @@ function write(content, name = `log-${++seq}.log`) {
   return name;
 }
 
+/** Kabuk komutu yerine geçer; Windows'ta da aynı çalışır. */
+const js = (code) => `"${process.execPath}" "${write(code, `betik-${++seq}.mjs`)}"`;
+const say = (text, to = 'log') => js(`console.${to}(${JSON.stringify(text)})`);
+
 const scan = (sources, options = {}) => scanLogs({ sources, since: SINCE, until: UNTIL, cwd: dir, ...options });
 
 async function scanText(content, options) {
@@ -564,13 +568,13 @@ test('okunamayan kaynak ok:false olur, boş kaynak ok:true; diğerleri sürer', 
   const { sources, groups } = await scan([
     { name: 'yok', type: 'file', path: 'olmayan-*.log' },
     { name: 'bozuk-gz', type: 'file', path: write('gz değil', 'bozuk.log.gz') },
-    { name: 'patlak', type: 'command', command: 'echo "login denied token=abc999" >&2; exit 3' },
-    { name: 'boru', type: 'command', command: '(echo "error: You must be logged in" >&2; exit 1) | cat' },
-    { name: 'bos', type: 'command', command: 'true' },
+    { name: 'patlak', type: 'command', command: js('console.error("login denied token=abc999"); process.exitCode = 3') },
+    { name: 'boru', type: 'command', command: `${js('console.error("error: You must be logged in"); process.exitCode = 1')} | ${js('process.stdin.pipe(process.stdout)')}` },
+    { name: 'bos', type: 'command', command: js('') },
     { name: 'bos-dosya', type: 'file', path: write('') },
     { name: 'tanimsiz', type: 'ftp' },
-    { name: 'bicimsiz', type: 'command', command: 'echo "<html>Giriş yapın</html>"' },
-    { name: 'iyi', type: 'command', command: `echo "${iso(5)} ERROR çalışan kaynak"` },
+    { name: 'bicimsiz', type: 'command', command: say('<html>Giriş yapın</html>') },
+    { name: 'iyi', type: 'command', command: say(`${iso(5)} ERROR çalışan kaynak`) },
   ]);
   const by = Object.fromEntries(sources.map((s) => [s.name, s]));
   assert.deepEqual(sources.map((s) => s.ok), [false, false, false, false, true, true, false, false, true]);
@@ -587,21 +591,21 @@ test('okunamayan kaynak ok:false olur, boş kaynak ok:true; diğerleri sürer', 
 
 test('zaman aşımına uğrayan komut durdurulur, okunan kısım korunur', async () => {
   const started = Date.now();
-  const { sources, groups } = await scan([{ name: 'k', type: 'command', command: `echo "${iso(5)} ERROR ilk"; sleep 20`, timeoutSec: 1 }]);
-  assert.ok(Date.now() - started < 5000);
+  const { sources, groups } = await scan([{ name: 'k', type: 'command', command: js(`console.log("${iso(5)} ERROR ilk"); setTimeout(() => {}, 20000)`), timeoutSec: 3 }]);
+  assert.ok(Date.now() - started < 8000);
   assert.equal(sources[0].ok, false);
-  assert.match(sources[0].error, /1 saniyede bitmedi/);
+  assert.match(sources[0].error, /3 saniyede bitmedi/);
   assert.equal(groups.length, 1);
 });
 
 test('komut yer tutucuları doldurulur, cwd kullanılır', async () => {
   const out = 'yer-tutucu.txt';
-  await scan([{ name: 'k', type: 'command', command: `echo "{since} {sinceISO} {untilISO} {sinceEpoch}" > ${out}` }]);
+  await scan([{ name: 'k', type: 'command', command: `${js('console.log(process.argv.slice(2).join(" "))')} {since} {sinceISO} {untilISO} {sinceEpoch} > ${out}` }]);
   assert.equal(readFileSync(join(dir, out), 'utf8').trim(), `16h ${SINCE.toISOString()} ${UNTIL.toISOString()} ${SINCE.getTime() / 1000}`);
 });
 
 test('docker logs gibi stderr\'e yazan başarılı komut da taranır', async () => {
-  const { sources, groups } = await scan([{ name: 'd', type: 'command', command: `echo "${iso(5)} INFO istek"; echo "${iso(5)} ERROR stderr hatası" >&2` }]);
+  const { sources, groups } = await scan([{ name: 'd', type: 'command', command: js(`console.log("${iso(5)} INFO istek"); console.error("${iso(5)} ERROR stderr hatası")`) }]);
   assert.equal(sources[0].ok, true);
   assert.equal(groups[0].signature, 'stderr hatası');
 });
