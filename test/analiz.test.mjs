@@ -86,3 +86,11 @@ test('rapor: kapsam uyarıları görünür, metin HTML olarak kaçar', () => {
   for (const s of ['"api" logu okunamadı', '"db" logunda bu aralıkta hiç kayıt yok', '/z', '/s/:id']) assert.ok(md.includes(s), s);
   assert.ok(!renderHtml(d).includes('<img src=x'));
 });
+
+test('yeni ekranlar günlük gözle kontrol sayısının üstüne eklenir', () => {
+  const results = Array.from({ length: 30 }, (_, i) => ({ path: `/e${i}`, thumb: 'x', hash: '00', findings: [] }));
+  const screens = { '/e28': { addedAt: '2026-12-29' }, '/e29': { addedAt: '2026-12-29' }, '/e27': { addedAt: '2026-12-01', visualAt: '2026-12-02' } };
+  const { list } = pickVisual(results, { screens }, 18);
+  assert.equal(list.length, 20);
+  assert.deepEqual(list.slice(0, 2).map((r) => r.path), ['/e28', '/e29']);
+});

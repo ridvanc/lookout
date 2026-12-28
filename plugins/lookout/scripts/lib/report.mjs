@@ -15,8 +15,8 @@ export function coverage(d) {
   if (ui?.aborted) out.push(`Ekran taraması yarıda kesildi: ${ui.aborted}.`);
   if (ui?.skipped?.length) out.push(`${ui.skipped.length} ekrana süre yetmedi, sonraki kontrolde ilk sırada: ${short(ui.skipped, 6)}`);
   if (ui?.unresolved?.length) out.push(`${ui.unresolved.length} detay ekranı için örnek kayıt bulunamadı: ${short(ui.unresolved, 6)}`);
-  if (ui?.unknown?.length) out.push(`Listede olmayan ${ui.unknown.length} adres görüldü: ${short(ui.unknown, 6)}`);
-  if (d.routesChanged) out.push('Yönlendirme dosyaları değişmiş, ekran listesi eskimiş olabilir. /lookout:setup ile güncelle.');
+  if (ui?.unknown?.length) out.push(`Listede olmayan ${ui.unknown.length} adrese bakılmadı: ${short(ui.unknown, 6)}`);
+  if (d.routesChanged) out.push('Yönlendirme dosyaları değişmiş, menüde görünmeyen yeni ekran olabilir.');
   if (logs && !logs.sources.length) out.push('Log kaynağı tanımlı değil, loglara bakılmadı.');
   if (logs?.groups.length >= 200) out.push('Logda 200\'den fazla farklı sorun var, yalnız en sık görülen 200 tanesi alındı.');
   for (const s of logs?.sources ?? []) {
@@ -44,6 +44,7 @@ export function renderSummary(d) {
   const L = [`# Lookout: ${d.project} (${d.env})`, `${stamp(d.now)} · ${headline(d)}`];
   if (d.logs) L.push(`Log aralığı: ${clock(d.since)} ile ${clock(d.now)} arası`);
   L.push(`Bulgu: ${counts(d).map(([s, n]) => `${n} ${s}`).join(', ')} · ${d.groups.filter((g) => g.status === 'yeni').length} yeni · ${d.fixed.length} çözülmüş${d.silenced.length ? ` · ${d.silenced.length} susturulmuş` : ''}`);
+  if (d.added?.length) L.push('', `## Listeye eklenen yeni ekranlar (${d.added.length})`, ...d.added.slice(0, 30).map((s) => `- ${s.path} (${s.name})`), ...(d.added.length > 30 ? [`- ve ${d.added.length - 30} ekran daha, tamamı rapor.html içinde`] : []));
   const cov = coverage(d);
   if (cov.length) L.push('', '## Bakılamayanlar ve uyarılar', ...cov.map((c) => `- ${c}`));
 
@@ -122,6 +123,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);padding:10p
 <h1>${esc(d.project)}: günlük kontrol</h1><p class="sub">${stamp(d.now)} · ${esc(d.env)} ortamı · ${esc(headline(d))}</p>
 <div class="f" role="group" aria-label="Bulguları süz"><button aria-pressed="true" data-f="">Tümü ${d.groups.length}</button><button aria-pressed="false" data-f="d:yeni">Yeni ${d.groups.filter((g) => g.status === 'yeni').length}</button><button aria-pressed="false" data-f="a:ekran">Ekran ${d.groups.filter((g) => g.area === 'ekran').length}</button><button aria-pressed="false" data-f="a:log">Log ${d.groups.filter((g) => g.area === 'log').length}</button></div>
 ${cov.length ? `<ul class="u">${cov.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
+${d.added?.length ? `<h2>Listeye eklenen yeni ekranlar <span>${d.added.length}</span></h2><ul>${d.added.map((s) => `<li>${esc(s.name)} <code>${esc(s.path)}</code></li>`).join('')}</ul>` : ''}
 ${d.groups.length ? SEVERITIES.map(section).join('') : '<h2>Sorun bulunmadı</h2>'}
 ${d.fixed.length ? `<h2>Düzelmiş <span>${d.fixed.length}</span></h2><ul>${d.fixed.map((f) => `<li>${esc(f.title)}</li>`).join('')}</ul>` : ''}
 ${slow.length ? `<h2>En yavaş açılan ekranlar</h2><div class="w"><table>${slow.map((r) => `<tr><td>${esc(r.name)}<small>${esc(r.path)}</small></td><td class="r">${(r.loadMs / 1000).toFixed(1).replace('.', ',')} sn</td></tr>`).join('')}</table></div>` : ''}

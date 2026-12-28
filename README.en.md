@@ -39,7 +39,7 @@ Each developer runs this once:
 /plugin install lookout@lookout
 ```
 
-One person runs `/lookout:setup` in the project. The screen list and settings are written to the `.lookout/` folder and committed, so everyone uses the same list.
+One person runs `/lookout:setup` in the project. The screen list and settings are written to the `.lookout/` folder and committed, so everyone uses the same list. The daily scan finds screens added later, checks them and adds them to the list.
 
 To have the plugin offered to the whole team, add this to the project's `.claude/settings.json`:
 

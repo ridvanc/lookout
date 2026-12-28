@@ -11,8 +11,8 @@ const KIND = { api_500: 'api_5xx', api_404: 'api_4xx', stuck_spinner: 'spinner',
 export const kindOf = (p) => KIND[p.kind] ?? p.kind;
 export const found = (report) => report.ui.results.flatMap((r) => r.findings.map((f) => ({ path: r.path, ...f })));
 
-/** `paths` verilirse ekran listesi yalnız onlardan oluşur; kısa testler böyle hızlı biter. */
-export async function project(paths) {
+/** `paths` verilirse ekran listesi yalnız onlardan oluşur; kısa testler böyle hızlı biter. Yeni ekran arama o zaman kapalıdır. */
+export async function project(paths, extra = { ignoreScreens: ['.'] }) {
   const root = mkdtempSync(join(tmpdir(), 'lookout-'));
   mkdirSync(join(root, '.lookout'));
   const app = await start({ port: 0, logFile: join(root, 'app.log') });
@@ -21,6 +21,7 @@ export async function project(paths) {
     baseUrl: app.url,
     auth: { type: 'form', loginPath: '/giris', form: { user: 'input[name=kullanici]', pass: 'input[name=sifre]', submit: 'button[type=submit]', userEnv: 'ORNEK_USER', passEnv: 'ORNEK_PASS' } },
     logs: [{ name: 'backend', type: 'file', path: 'app.log' }],
+    ...(paths && extra),
   }));
   writeFileSync(join(root, '.lookout/ekranlar.json'), JSON.stringify(paths ? truth.screens.filter((s) => paths.includes(s.path)) : truth.screens));
 

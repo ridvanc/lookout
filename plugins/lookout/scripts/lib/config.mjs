@@ -23,6 +23,7 @@ const DEFAULTS = {
   keepRuns: 7,
   routeFiles: [],
   ignore: [],
+  ignoreScreens: [],
   ignoreUrls: [],
   ignoreConsole: [],
   allowUrls: [],

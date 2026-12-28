@@ -53,7 +53,8 @@
 | `logSince` | `auto` | `auto`: son kontrolden beri, en çok 4 gün. Ya da `16h` gibi sabit süre |
 | `logs` | `[]` | Aşağıda |
 | `routeFiles` | `[]` | Değişince "ekran listesi eskidi" uyarısı verir |
-| `visualPerDay` | `18` | Her gün gözle bakılacak ekran sayısı, 9'arlı resim olur |
+| `visualPerDay` | `18` | Her gün gözle bakılacak ekran sayısı, 9'arlı resim olur. O gün eklenen yeni ekranlar bunun üstüne gelir |
+| `ignoreScreens` | `[]` | Listeye kendiliğinden eklenmeyecek adresler (regex). `["."]` yeni ekran aramayı kapatır |
 | `ignore` | `[]` | Susturulan bulgular: `{ "id", "reason", "until" }` ya da `{ "match", "screen", "reason", "until" }` |
 | `ignoreUrls` | `[]` | Hiç sayılmayacak istekler (regex): analitik, uzun yoklama |
 | `ignoreConsole` | `[]` | Sayılmayacak konsol mesajları (regex) |
@@ -65,6 +66,8 @@
 | `viewport` | 1440x900 | Ekran boyutu |
 
 ## ekranlar.json
+
+Tarama, bağlantısını gördüğü yeni ekranları sona ekler. Bir ekranı kalıcı çıkarmak için satırı sil ve adresini `ignoreScreens` alanına yaz.
 
 ```json
 [

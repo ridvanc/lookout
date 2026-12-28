@@ -10,7 +10,8 @@ if (Number(process.versions.node.split('.')[0]) < 22) {
 }
 
 const { analyze, pickVisual } = await import('./lib/analyze.mjs');
-const { ConfigError, hash, loadConfig, loadScreens, routeFingerprint } = await import('./lib/config.mjs');
+const { ConfigError, loadConfig, loadScreens, routeFingerprint } = await import('./lib/config.mjs');
+const { appendScreens } = await import('./lib/new-screens.mjs');
 const { renderHtml, renderSummary } = await import('./lib/report.mjs');
 const { discover, scanUi } = await import('./ui-scan.mjs');
 const { parseSince, scanLogs } = await import('./log-scan.mjs');
@@ -78,7 +79,13 @@ async function main() {
   if (!opt['no-ui']) {
     log(`${screens.length} ekran taranıyor: ${cfg.baseUrl}`);
     const lastSeen = Object.fromEntries(Object.entries(state.screens).map(([k, v]) => [k, v.scannedAt]));
-    ui = await scanUi({ cfg, screens, outDir, deadline: Date.now() + cfg.budgetMinutes * 60000, lastSeen, allowLogin: !opt['no-login'], tallShots: partial, log });
+    ui = await scanUi({ cfg, screens, outDir, deadline: Date.now() + cfg.budgetMinutes * 60000, lastSeen, allowLogin: !opt['no-login'], tallShots: partial, findNew: !partial, log });
+    if (ui.added?.length) {
+      const file = join(cfg.dir, 'ekranlar.json');
+      writeFileSync(file, appendScreens(readFileSync(file, 'utf8'), ui.added));
+      screens = [...screens, ...ui.added];
+      log(`${ui.added.length} yeni ekran listeye eklendi`);
+    }
     log(ui.ok ? `Ekranlar bitti: ${ui.results.length}/${screens.length}` : ui.message);
   }
 
@@ -98,37 +105,36 @@ async function main() {
       });
     }
 
+    const added = ui?.added ?? [];
     const { groups, silenced, fixed, next } = analyze({ cfg, ui, logs, state, now, partial });
     let visual = null;
     if (ui?.ok && !partial && cfg.visualPerDay > 0) {
-      const pick = pickVisual(ui.results, state, cfg.visualPerDay);
+      for (const s of added) next.screens[s.path].addedAt = now.toISOString();
+      const pick = pickVisual(ui.results, { ...state, screens: { ...state.screens, ...Object.fromEntries(added.map((s) => [s.path, next.screens[s.path]])) } }, cfg.visualPerDay);
       visual = { changed: pick.changed, files: await ui.makeSheets(pick.list) };
       for (const r of pick.list) next.screens[r.path].visualAt = now.toISOString();
     }
 
     const fp = routeFingerprint(cfg);
     const data = {
-      project: cfg.project, env: cfg.env, baseUrl: cfg.baseUrl, now, since, ui, logs, groups, silenced, fixed, visual, partial, screenCount: screens.length,
+      project: cfg.project, env: cfg.env, baseUrl: cfg.baseUrl, now, since, ui, logs, groups, silenced, fixed, visual, partial, added, screenCount: Math.max(screens.length, ui?.results?.length ?? 0),
       routesChanged: !!(fp && state.routes && fp !== state.routes), durationMs: Date.now() - now,
       sampleOf: Object.fromEntries((ui?.results ?? []).filter((r) => r.url).map((r) => [r.path, r.url.replace(cfg.baseUrl, '')])),
     };
     writeFileSync(join(outDir, 'ozet.md'), renderSummary(data));
     writeFileSync(join(outDir, 'rapor.html'), renderHtml(data));
-    const slim = (ui?.results ?? []).map(({ thumb, hash, links, ...r }) => r);
+    const slim = (ui?.results ?? []).map(({ thumb, hash, links, rowLinks, ...r }) => r);
     writeFileSync(join(outDir, 'rapor.json'), JSON.stringify({ ...data, ui: ui && { ...ui, results: slim }, groups: groups.map(({ logs: _, ...g }) => g) }, null, 1));
 
     if (!partial) {
-      // Ekran listesi elle güncellenince yeni özet esas alınır; o ana kadar uyarı sürer.
-      const listHash = hash(JSON.stringify(screens.map((s) => s.path)));
-      const listChanged = state.listHash !== listHash;
-      Object.assign(next, { baseUrl: cfg.baseUrl, lastRun: now.toISOString(), listHash, routes: listChanged || !state.routes ? fp : state.routes });
+      Object.assign(next, { baseUrl: cfg.baseUrl, lastRun: now.toISOString(), routes: fp });
       if (logs?.sources.length && logs.sources.every((s) => s.ok)) next.lastLogUntil = now.toISOString();
       writeFileSync(stateFile, JSON.stringify(next));
     }
     const old = readdirSync(outRoot).filter((f) => /^(dogrulama_)?\d{4}-/.test(f)).sort((a, b) => a.replace('dogrulama_', '').localeCompare(b.replace('dogrulama_', '')));
     for (const f of old.slice(0, -cfg.keepRuns)) rmSync(join(outRoot, f), { recursive: true, force: true });
 
-    log(`Bitti. ${groups.length} bulgu, ${total} ekranlık listeden ${ui?.results?.length ?? 0} ekran tarandı.`);
+    log(`Bitti. ${groups.length} bulgu, ${total + added.length} ekranlık listeden ${ui?.results?.length ?? 0} ekran tarandı.`);
     console.log(`ÖZET: ${join(outDir, 'ozet.md')}`);
     console.log(`RAPOR: ${join(outDir, 'rapor.html')}`);
     if (ui && !ui.ok) process.exitCode = { oturum: 3, erisim: 4, tarayici: 5 }[ui.reason];

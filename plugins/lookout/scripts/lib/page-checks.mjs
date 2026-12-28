@@ -419,8 +419,13 @@ export async function pageChecks(o) {
   };
 
   const links = new Set();
+  const rowLinks = new Set(); // tablo satırındaki bağlantı kayda gider, menüdeki ekrana
   for (const a of document.querySelectorAll('a[href]')) {
-    if (a.origin === location.origin && !a.hasAttribute('download') && a.target !== '_blank') links.add(a.pathname + a.search + (a.hash.startsWith('#/') ? a.hash : ''));
+    if (a.origin === location.origin && !a.hasAttribute('download') && a.target !== '_blank') {
+      const link = a.pathname + a.search + (a.hash.startsWith('#/') ? a.hash : '');
+      links.add(link);
+      if (a.closest('tbody tr,[role=row]')) rowLinks.add(link);
+    }
     if (links.size >= 600) break;
   }
   return {
@@ -431,6 +436,7 @@ export async function pageChecks(o) {
     rows: custom ?? (grids.length ? Math.max(...grids.map((g) => g.rows.length)) : null),
     emptyText,
     links: [...links],
+    rowLinks: [...rowLinks],
   };
 }
 

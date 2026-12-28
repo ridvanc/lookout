@@ -195,7 +195,13 @@ export function analyze({ cfg, ui, logs, state, now, partial }) {
   return { groups, silenced, fixed, next: { ...state, version: 1, screens, open } };
 }
 
-/** Bugün gözle bakılacak ekranlar: önce görüntüsü değişenler, sonra en uzun süredir bakılmayanlar. */
+// Liste ilk kez dolarken yüzlerce yeni ekran gelebilir; o gün sığmayan ertesi günlerde ilk sıradadır.
+const MAX_NEW_VISUAL = 36;
+
+/**
+ * Bugün gözle bakılacak ekranlar: önce görüntüsü değişenler, sonra en uzun süredir bakılmayanlar.
+ * Yeni ekranlar (`addedAt` yazılı, henüz bakılmamış) bu sayının üstüne eklenir.
+ */
 export function pickVisual(results, state, count) {
   const diff = (a, b) => {
     if (!a || !b || a.length !== b.length) return 0;
@@ -203,8 +209,11 @@ export function pickVisual(results, state, count) {
     for (let i = 0; i < a.length; i += 2) n += Math.abs(parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16));
     return n / (a.length / 2);
   };
-  const ok = results.filter((r) => r.thumb && !r.findings.some((f) => HARD.has(f.kind)));
+  const usable = results.filter((r) => r.thumb && !r.findings.some((f) => HARD.has(f.kind)));
+  const isNew = (r) => state.screens[r.path]?.addedAt && !state.screens[r.path].visualAt;
+  const fresh = usable.filter(isNew).slice(0, MAX_NEW_VISUAL);
+  const ok = usable.filter((r) => !isNew(r));
   const changed = ok.map((r) => [r, diff(r.hash, state.screens[r.path]?.hash)]).filter(([, d]) => d > 10).sort((a, b) => b[1] - a[1]).map(([r]) => r).slice(0, Math.ceil(count / 2));
   const rest = ok.filter((r) => !changed.includes(r)).sort((a, b) => (Date.parse(state.screens[a.path]?.visualAt ?? 0) || 0) - (Date.parse(state.screens[b.path]?.visualAt ?? 0) || 0));
-  return { changed: changed.map((r) => r.path), list: [...changed, ...rest].slice(0, count) };
+  return { changed: changed.map((r) => r.path), list: [...fresh, ...[...changed, ...rest].slice(0, count)] };
 }

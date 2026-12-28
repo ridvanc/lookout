@@ -4,7 +4,7 @@ Amaç: her düzeltme küçük, kanıtlı ve geri alınabilir olsun.
 
 ## Başlamadan
 
-- İlgili depoda `git status` çalıştır. Kaydedilmemiş iş varsa dokunma, ne yapılacağını sor.
+- İlgili depoda `git status` çalıştır. Kaydedilmemiş iş varsa dokunma, ne yapılacağını sor. `.lookout/ekranlar.json` hariç: oradaki fark taramanın eklediği yeni ekranlardır, ayrı commit yap.
 - Güncel ana daldan yeni dal aç: `lookout/2026-12-29-denetim-kayitlari` gibi. UI ve backend ayrı depoysa ikisinde de aynı dal adını kullan.
 - Bağımsız sorunları ayrı commit yap. Aynı nedenden gelenler tek commit olur.
 

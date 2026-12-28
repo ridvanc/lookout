@@ -6,6 +6,9 @@ import { Tab } from './tab.mjs';
 
 export class LoginNeeded extends Error {}
 
+// Tarayıcının ilk sayfası yavaş bir makinede onlarca saniye sürebilir; giriş adımları ekran süresiyle sınırlanmaz.
+const COLD_MS = 60000;
+
 const statePath = (cfg) => join(cfg.privateDir, 'oturum.json');
 
 export function loadState(cfg) {
@@ -16,7 +19,7 @@ export function loadState(cfg) {
 export async function saveState(cfg, tab) {
   const [{ cookies }, storage] = await Promise.all([
     tab.chrome.cdp.send('Storage.getCookies'),
-    tab.eval(() => ({ origin: location.origin, local: { ...localStorage }, session: { ...sessionStorage } })),
+    tab.eval(() => ({ origin: location.origin, local: { ...localStorage }, session: { ...sessionStorage } }), [], COLD_MS),
   ]);
   delete storage.session.__lookout;
   if (storage.origin !== new URL(cfg.baseUrl).origin) return null;
@@ -30,19 +33,19 @@ export async function restoreCookies(chrome, state) {
   if (state?.cookies?.length) await chrome.cdp.send('Storage.setCookies', { cookies: state.cookies });
 }
 
-export async function onLoginPage(cfg, tab) {
+export async function onLoginPage(cfg, tab, timeout) {
   const url = await tab.url();
   if (new URL(url).origin !== new URL(cfg.baseUrl).origin) return true;
-  return new RegExp(cfg.auth.loginPattern, 'i').test(url) || tab.eval(hasPasswordField);
+  return new RegExp(cfg.auth.loginPattern, 'i').test(url) || tab.eval(hasPasswordField, [], timeout);
 }
 
 const homeUrl = (cfg) => cfg.baseUrl + (cfg.auth.checkPath ?? '/');
 
 /** Oturum açık mı? Açıksa sekme ana ekranda kalır. */
 export async function isLoggedIn(cfg, tab) {
-  await tab.goto(homeUrl(cfg), 60000);
+  await tab.goto(homeUrl(cfg), COLD_MS);
   await tab.settle(30000);
-  return cfg.auth.type === 'yok' || !(await onLoginPage(cfg, tab));
+  return cfg.auth.type === 'yok' || !(await onLoginPage(cfg, tab, COLD_MS));
 }
 
 /** Ortam değişkenindeki test kullanıcısıyla formu doldurur. Değerler hiçbir çıktıya yazılmaz. */
@@ -53,14 +56,14 @@ export async function formLogin(cfg, tab) {
   if (!user || !pass) throw new LoginNeeded(`Giriş için ${f.userEnv} ve ${f.passEnv} ortam değişkenlerini tanımla.`);
   tab.allowWrites = true;
   try {
-    await tab.goto(cfg.baseUrl + (cfg.auth.loginPath ?? '/'));
-    await tab.settle();
+    await tab.goto(cfg.baseUrl + (cfg.auth.loginPath ?? '/'), COLD_MS);
+    await tab.settle(30000);
     for (const [selector, value] of [[f.user, user], [f.pass, pass]]) {
-      const ok = await tab.eval((s) => { const e = document.querySelector(s); e?.focus(); e?.select?.(); return !!e; }, [selector]);
+      const ok = await tab.eval((s) => { const e = document.querySelector(s); e?.focus(); e?.select?.(); return !!e; }, [selector], COLD_MS);
       if (!ok) throw new LoginNeeded(`Giriş formunda "${selector}" alanı yok. Ayardaki auth.form seçicilerini düzelt.`);
       await tab.send('Input.insertText', { text: value });
     }
-    const ok = await tab.eval((s) => { const e = document.querySelector(s); e?.click(); return !!e; }, [f.submit]);
+    const ok = await tab.eval((s) => { const e = document.querySelector(s); e?.click(); return !!e; }, [f.submit], COLD_MS);
     if (!ok) throw new LoginNeeded(`Giriş formunda "${f.submit}" düğmesi yok. Ayardaki auth.form seçicilerini düzelt.`);
     for (let i = 0; i < 100; i++) {
       await sleep(150);

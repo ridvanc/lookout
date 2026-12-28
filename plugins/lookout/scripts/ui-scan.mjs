@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { formLogin, isLoggedIn, loadState, LoginNeeded, manualLogin, onLoginPage, restoreCookies, saveState } from './lib/auth.mjs';
 import { BrowserError, launch, sleep } from './lib/chrome.mjs';
 import { layoutChecks } from './lib/layout-checks.mjs';
+import { appLinks, findNewScreens, isSafeLink, unlisted } from './lib/new-screens.mjs';
 import { openNextTab, pageChecks, runStep } from './lib/page-checks.mjs';
 import { normalizePath, Tab } from './lib/tab.mjs';
 import { mask } from './log-scan.mjs';
@@ -189,7 +190,7 @@ async function scanScreen(ctx, tab, screen) {
     if (!page.title && !page.hasGrid && (await tab.eval(() => document.body.innerText.trim().length < 5 && !document.querySelector('img,svg,canvas,input')))) {
       res.findings.push({ kind: 'blank_page', sig: '', detail: 'Ekran bembeyaz, hiçbir içerik yok' });
     }
-    Object.assign(res, { title: page.title, rows: page.rows, hasGrid: page.hasGrid, style: page.style, links: page.links });
+    Object.assign(res, { title: page.title, rows: page.rows, hasGrid: page.hasGrid, style: page.style, links: appLinks(cfg, page.links), rowLinks: appLinks(cfg, page.rowLinks) });
     if (!ctx.isRecheck) Object.assign(res, await ctx.tool.eval(thumbnail, ['data:image/jpeg;base64,' + shot.toString('base64')]));
 
     if (screen.tabs !== false) {
@@ -310,6 +311,36 @@ async function rescanUnfinished(ctx, queue, results, log) {
   await drain(ctx, again, 2, (r) => results.set(r.path, { ...r, retried: true }));
 }
 
+/**
+ * Listede olmayıp bağlantısı görülen ekranları da gezer. Yeni ekranda başka yeniler çıkabilir, bitene kadar sürer.
+ * Açılanlar listeye eklenir. Ölü bağlantı bulgu olarak kalır; başka ekrana yönlendiren adres ekran sayılmaz.
+ */
+async function scanNewScreens(ctx, screens, results, log) {
+  const added = [];
+  const tried = [];
+  while (!ctx.aborted && Date.now() < ctx.deadline) {
+    const fresh = findNewScreens([...results.values()], [...screens.map((s) => s.path), ...tried], ctx.cfg);
+    if (!fresh.length) break;
+    log(`Listede olmayan ${fresh.length} ekran bulundu, onlara da bakılıyor`);
+    tried.push(...fresh.map((s) => s.path));
+    const queue = fresh.map(({ sample, from, path }) => ({ path, name: path, ...(path.includes('/:') && { from, resolved: sample }) }));
+    const all = [...queue];
+    await drain(ctx, queue, ctx.cfg.workers, (r) => results.set(r.path, r));
+    await rescanUnfinished(ctx, all, results, log);
+    for (const { resolved, ...s } of all) {
+      const r = results.get(s.path);
+      if (!r) continue;
+      const has = (...kinds) => r.findings.some((f) => kinds.includes(f.kind));
+      if (has('redirected', 'login_redirect')) results.delete(s.path);
+      else if (!has('page_http', 'nav_error')) {
+        r.name = s.name = r.title || s.path;
+        added.push({ ...s, resolved });
+      }
+    }
+  }
+  return added;
+}
+
 /** Tekrar bakış: sorun kalıcı mı, anlık mı? Yavaşlık tek başına ölçülür ki taramanın kendi yükü yanıltmasın. */
 async function recheck(ctx, screens, results, log) {
   const groups = new Map();
@@ -337,7 +368,7 @@ async function recheck(ctx, screens, results, log) {
   }
 }
 
-export async function scanUi({ cfg, screens, outDir, deadline, lastSeen = {}, allowLogin = true, tallShots = false, log }) {
+export async function scanUi({ cfg, screens, outDir, deadline, lastSeen = {}, allowLogin = true, tallShots = false, findNew = true, log }) {
   const t0 = Date.now();
   let session;
   try {
@@ -345,7 +376,8 @@ export async function scanUi({ cfg, screens, outDir, deadline, lastSeen = {}, al
   } catch (e) {
     if (e.code === 'NAV') return { ok: false, reason: 'erisim', message: `${cfg.baseUrl} açılmıyor: ${e.message}` };
     if (e instanceof LoginNeeded) return { ok: false, reason: 'oturum', message: e.message };
-    if (e instanceof BrowserError) return { ok: false, reason: 'tarayici', message: e.message };
+    // Tarayıcı ya da makine tıkanmışsa ekranlara bakılamaz, loglara yine bakılır.
+    if (e instanceof BrowserError || e.code === 'CDP_TIMEOUT') return { ok: false, reason: 'tarayici', message: e instanceof BrowserError ? e.message : 'Tarayıcı açıldı ama yanıt vermedi. Makine çok yüklü olabilir.' };
     throw e;
   }
   const { chrome, state, tab } = session;
@@ -384,15 +416,17 @@ export async function scanUi({ cfg, screens, outDir, deadline, lastSeen = {}, al
     await rescanUnfinished(ctx, secondAll, results, log);
     const skipped = [...first, ...second].map((s) => s.path);
 
-    ctx.deadline = begin + budget;
-    if (!ctx.aborted) await recheck(ctx, [...ordered.map((s) => ({ ...s, resolved: s.sample ?? resolveSample(s, links) }))], results, log);
+    // Yeni ekranlara listedekilerden artan süre kalır, o bittiyse de en az bir dakika.
+    ctx.deadline = Math.max(begin + budget * 0.8, Date.now() + 60000);
+    const added = findNew ? await scanNewScreens(ctx, screens, results, log) : [];
+    ctx.deadline = Math.max(begin + budget, Date.now() + budget * 0.2);
+    if (!ctx.aborted) await recheck(ctx, [...ordered.map((s) => ({ ...s, resolved: s.sample ?? resolveSample(s, links) })), ...added], results, log);
     const last = ctx.pool[0];
     if (!ctx.aborted && last && cfg.auth.type !== 'yok' && (await isLoggedIn(cfg, last).catch(() => false))) await saveState(cfg, last);
 
-    const known = new Set(screens.map((s) => normalizePath(s.path.replace(/:\w+/g, '0'))));
-    const unknown = [...new Set([...results.values()].flatMap((r) => r.links).map((l) => normalizePath(l.split('?')[0])))].filter((p) => !known.has(p) && !known.has(p.replace(/\/$/, '')) && p !== '/');
+    const unknown = unlisted([...results.values()], [...screens, ...added].map((s) => s.path), cfg);
     const makeSheets = (list) => contactSheets(ctx.tool, list, outDir);
-    return { ok: true, results: [...results.values()], unresolved, skipped, unknown, aborted: ctx.aborted ?? null, durationMs: Date.now() - begin, makeSheets, close: () => chrome.close() };
+    return { ok: true, results: [...results.values()], added: added.map(({ resolved, ...s }) => s), unresolved, skipped, unknown, aborted: ctx.aborted ?? null, durationMs: Date.now() - begin, makeSheets, close: () => chrome.close() };
   } catch (e) {
     await chrome.close();
     throw e;
@@ -431,7 +465,7 @@ export async function discover({ cfg, max = 400, minutes = 5, log }) {
   const queue = [];
   const enqueue = (link) => {
     const key = normalizePath(link.split('?')[0]).replace(/\/$/, '') || '/';
-    if (seen.has(key) || seen.size >= max || /\/(logout|cikis|signout)/i.test(key)) return;
+    if (seen.has(key) || seen.size >= max || !isSafeLink(link)) return;
     seen.set(key, { path: key, sample: link });
     queue.push(key);
   };
@@ -441,8 +475,9 @@ export async function discover({ cfg, max = 400, minutes = 5, log }) {
     await t.settle();
     if (await onLoginPage(cfg, t)) return;
     const page = await t.eval(pageChecks, [{}], 15000);
+    delete s.error;
     Object.assign(s, { name: page.title, rows: page.rows, tabs: await t.eval(() => [...document.querySelectorAll('[role=tab]')].map((x) => x.innerText.trim()).filter(Boolean)) });
-    page.links.forEach(enqueue);
+    appLinks(cfg, page.links).forEach(enqueue);
   };
   try {
     // Kapalı alt menüler ilk sayfada açılır; bağlantılar ancak o zaman sayfaya eklenir.
@@ -456,18 +491,24 @@ export async function discover({ cfg, max = 400, minutes = 5, log }) {
       await sleep(400);
     }
     enqueue('/');
-    (await tab.eval(pageChecks, [{}], 15000)).links.forEach(enqueue);
+    appLinks(cfg, (await tab.eval(pageChecks, [{}], 15000)).links).forEach(enqueue);
     let active = 0;
+    // Isınmamış sekme ilk ekranda takılabilir; yenisi de soğuk açılırsa takılma hiç bitmez.
+    const home = cfg.baseUrl + (cfg.auth.checkPath ?? '/');
+    const open = async () => (await Tab.open(chrome, cfg, state)).warmUp(home);
+    const spare = [tab];
     await Promise.all(Array.from({ length: cfg.workers }, async () => {
-      let t = await Tab.open(chrome, cfg, state);
+      let t = spare.pop() ?? (await open());
       while ((queue.length || active) && Date.now() < end) {
         const key = queue.shift();
         if (!key) { await sleep(150); continue; }
         active++;
         try { await visit(t, key); } catch (e) {
-          seen.get(key).error = e.message.slice(0, 120);
+          const s = seen.get(key);
+          s.error = e.message.slice(0, 120);
+          if (!s.retried) { s.retried = true; queue.push(key); } // bağlantıları kaybolmasın
           await t.close();
-          t = await Tab.open(chrome, cfg, state);
+          t = await open();
         } finally { active--; }
       }
       await t.close();

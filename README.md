@@ -37,7 +37,7 @@ Her geliştirici bir kez:
 /plugin install lookout@lookout
 ```
 
-Projede bir kişi `/lookout:setup` çalıştırır. Ekran listesi ve ayarlar `.lookout/` klasörüne yazılır, depoya girer ve herkes aynı listeyi kullanır.
+Projede bir kişi `/lookout:setup` çalıştırır. Ekran listesi ve ayarlar `.lookout/` klasörüne yazılır, depoya girer ve herkes aynı listeyi kullanır. Sonradan gelen ekranları günlük tarama kendisi bulur, bakar ve listeye ekler.
 
 Ekibin plugin'i kendiliğinden tanıması için projenin `.claude/settings.json` dosyasına ekleyin:
 
