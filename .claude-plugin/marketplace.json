@@ -1,0 +1,14 @@
+{
+  "name": "lookout",
+  "owner": { "name": "ridvanc" },
+  "metadata": {
+    "description": "Günlük sistem kontrolü: ekranları ve logları tarar, tek rapor çıkarır."
+  },
+  "plugins": [
+    {
+      "name": "lookout",
+      "source": "./plugins/lookout",
+      "description": "Her sabah tüm ekranları ve sistem loglarını birkaç dakikada tarar; bozuk, yavaş, boş ve tutarsız yerleri raporlar, birlikte düzeltir."
+    }
+  ]
+}

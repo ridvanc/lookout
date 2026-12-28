@@ -1,0 +1,73 @@
+# Lookout
+
+[Türkçe](README.md) · **English**
+
+A Claude Code plugin that finds problems before your users report them. Run it at the start of the working day. One command walks through every screen of your web app and reads the backend logs, lists what is broken in order of importance, and then fixes the items you pick together with you, in both the UI and the backend code.
+
+```
+/lookout:check
+```
+
+Reports and messages are in Turkish.
+
+## What it catches
+
+**Appearance:** table headers that drift, disappear or get covered while scrolling, headers out of line with their columns, horizontal overflow, clipped or unreadable text, buttons that cannot be clicked, raw values such as `undefined` and `Invalid Date`, untranslated text keys.
+
+**Data:** an audit log that comes back empty, a table that stays empty although the API returned rows, a screen that had data yesterday and has none today.
+
+**Speed:** slow screens, slow or unanswered API calls, loading indicators that never go away, the same request sent over and over.
+
+**Consistency:** screens whose buttons, tables or date format differ from the rest.
+
+**Design:** needless gaps in the middle of the content, form fields that are out of line or differ in size, forms squeezed into a narrow column or stretched across the screen. Claude also looks at the screenshots and writes concrete layout suggestions. For a detailed review of one screen, run `/lookout:check tasarım /path/of/screen`.
+
+**Logs:** timeouts, deadlocks, exhausted connection pools, out of memory errors, 5xx responses, slow queries. Repeated errors are collected in one line and linked to the screen they affect.
+
+Each finding is marked as new, continuing or fixed. Broken and slow screens are visited a second time, which separates a momentary hiccup from a lasting problem.
+
+## Requirements
+
+Node 22 or later, and Chrome or Edge. No other packages are installed.
+
+## Installation
+
+Each developer runs this once:
+
+```
+/plugin marketplace add ridvanc/lookout
+/plugin install lookout@lookout
+```
+
+One person runs `/lookout:setup` in the project. The screen list and settings are written to the `.lookout/` folder and committed, so everyone uses the same list.
+
+To have the plugin offered to the whole team, add this to the project's `.claude/settings.json`:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "lookout": {
+      "source": { "source": "github", "repo": "ridvanc/lookout" },
+      "autoUpdate": true
+    }
+  },
+  "enabledPlugins": { "lookout@lookout": true }
+}
+```
+
+`plugin.json` has no version number on purpose: every commit counts as a new version.
+
+## Safety
+
+- The scan opens screens and tabs. It does not press buttons such as save, delete or approve. PUT, PATCH and DELETE requests are blocked before they leave the browser. POST is not blocked, because many systems use it for searching.
+- Passwords are never written to a file. The session is kept under `~/.lookout/`, readable only by the user.
+- Passwords, tokens, national ID numbers, IBANs, card numbers, phone numbers and e-mail addresses are masked in log samples. Screenshots are not masked.
+- Log commands are run from `.lookout/ayar.json`. Review changes to that file as you would review code.
+
+## Development
+
+`plugins/lookout` is the plugin itself. `test/ornek-uygulama` is a sample system with 210 screens, some of them broken on purpose. When you add a rule, first add a broken screen and a correct look-alike to the sample app.
+
+```bash
+node --test "test/*.test.mjs"
+```

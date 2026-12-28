@@ -1,0 +1,71 @@
+# Lookout
+
+**Türkçe** · [English](README.en.md)
+
+Sorunu kullanıcı arayıp söylemeden önce bulmak için bir Claude Code plugin'i. Her sabah tek komutla tüm ekranları ve backend loglarını tarar, bozuk yerleri önem sırasıyla gösterir, seçtiklerinizi UI ve backend kodunda birlikte düzeltir.
+
+```
+/lookout:check
+```
+
+## Neleri yakalar
+
+**Görünüm:** kaydırınca kayan, kaybolan ya da üstü örtülen tablo başlığı, kolonla hizasız başlık, yatay taşma, kesik ya da okunmayan yazı, tıklanamayan düğme, `undefined` ve `Invalid Date` gibi ham değerler, çevrilmemiş metin.
+
+**Veri:** boş gelen denetim kaydı, API kayıt döndürdüğü hâlde boş kalan tablo, dün dolu bugün boş ekran.
+
+**Hız:** yavaş ekran, yavaş ya da yanıt vermeyen API, kaybolmayan yükleniyor göstergesi, aynı isteğin tekrar tekrar atılması.
+
+**Tutarsızlık:** düğmesi, tablosu ya da tarih biçimi diğer ekranlardan farklı olan ekran.
+
+**Tasarım:** içeriğin ortasında kalan gereksiz boşluk, hizası ya da boyu tutmayan form alanı, dar sütuna sıkışmış ya da ekran boyu uzayan form. Claude ekran görüntülerine de bakıp somut yerleşim önerisi yazar. Tek ekranı ayrıntılı değerlendirmek için `/lookout:check tasarım /ekran/yolu`.
+
+**Log:** timeout, deadlock, tükenen bağlantı havuzu, bellek hatası, 5xx, yavaş sorgu. Aynı hatalar tek satırda toplanır ve ilgili ekrana bağlanır.
+
+Her bulgu "yeni", "devam ediyor" ya da "düzeldi" diye işaretlenir. Hatalı ve yavaş ekranlara ikinci kez bakılır, böylece anlık takılma ile kalıcı sorun ayrılır.
+
+## Gerekenler
+
+Node 22 ya da üstü ve Chrome ya da Edge. Başka paket kurulmaz.
+
+## Kurulum
+
+Her geliştirici bir kez:
+
+```
+/plugin marketplace add ridvanc/lookout
+/plugin install lookout@lookout
+```
+
+Projede bir kişi `/lookout:setup` çalıştırır. Ekran listesi ve ayarlar `.lookout/` klasörüne yazılır, depoya girer ve herkes aynı listeyi kullanır.
+
+Ekibin plugin'i kendiliğinden tanıması için projenin `.claude/settings.json` dosyasına ekleyin:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "lookout": {
+      "source": { "source": "github", "repo": "ridvanc/lookout" },
+      "autoUpdate": true
+    }
+  },
+  "enabledPlugins": { "lookout@lookout": true }
+}
+```
+
+`plugin.json` içinde sürüm numarası bilerek yok: her commit yeni sürüm sayılır.
+
+## Güvenlik
+
+- Tarama ekranlarda gezer, sekmeleri açar. Kaydet, sil, onayla gibi düğmelere basmaz. PUT, PATCH ve DELETE istekleri tarayıcıdan çıkmadan engellenir. POST engellenmez, çünkü birçok sistem aramayı POST ile yapar.
+- Şifre hiçbir dosyaya yazılmaz. Oturum `~/.lookout/` altında, yalnız kullanıcının okuyabileceği izinle durur.
+- Log örneklerinde şifre, token, TCKN, IBAN, kart, telefon ve e-posta maskelenir. Ekran görüntüleri maskelenmez.
+- Log komutları `.lookout/ayar.json` içinden çalışır. Bu dosyadaki değişikliği kod gibi inceleyin.
+
+## Geliştirme
+
+`plugins/lookout` plugin'in kendisi, `test/ornek-uygulama` bilerek bozulmuş örnek sistemdir. Kural eklerken önce örnek uygulamaya hatalı bir ekran ve benzeyen doğru bir ekran ekleyin.
+
+```bash
+node --test "test/*.test.mjs"
+```

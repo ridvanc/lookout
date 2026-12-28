@@ -1,0 +1,70 @@
+---
+name: setup
+description: Lookout günlük kontrolünü bir projeye kurar ya da ekran listesini günceller. Projenin ekranlarını, giriş yöntemini ve log kaynaklarını bulup .lookout/ klasörüne yazar, ilk taramayı yapar. Kullanıcı "sabah kontrolünü kur", "ekran listesini güncelle", "log kaynağı ekle" dediğinde ya da .lookout/ayar.json olmadan sabah kontrolü istendiğinde kullan.
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/run.mjs" *), Read, Grep, Glob
+---
+
+# Lookout kurulumu
+
+Bir kez yapılır, sonucu depoya girer ve tüm ekip kullanır. Bütün ayar alanları: `${CLAUDE_PLUGIN_ROOT}/references/ayarlar.md`. Yazmaya başlamadan oku.
+
+`.lookout/` zaten varsa baştan kurma. Neyin eksik ya da eski olduğuna bak, yalnız onu güncelle.
+
+## 1. Projeyi tanı
+
+Kodda kendin bul: UI ve backend depoları (yan klasörlere de bak), UI çatısı, yönlendirme dosyaları, backend'in log ayarı (`logback.xml`, `appsettings.json`, `docker-compose.yml`, k8s dosyaları).
+
+Bulamadıklarını tek seferde sor:
+
+- Hangi ortam taranacak? Test ya da staging öner. Canlı da olur, tarama veri değiştirmez, ama yük bindirir.
+- Loglara nasıl ulaşılıyor? Dosya, `kubectl`, `docker`, Elasticsearch, Loki. Okuma izni varsa canlı ortamın logunu öner, ekranlar testte taransa bile: gerçek kullanıcının yaşadığı hata yalnız orada görünür. Kaynağın adına ortamı yaz, ör. `api-canli`.
+- Giriş nasıl? Test kullanıcısı varsa kontrol her sabah kendiliğinden çalışır. Yoksa oturum düştükçe geliştirici açılan pencerede giriş yapar.
+
+Şifre ve token isteme, dosyaya yazma. Ayar yalnız ortam değişkeninin adını tutar.
+
+## 2. Ayarı yaz
+
+`.lookout/ayar.json` oluştur. Geliştiriciden geliştiriciye değişen yollar `.lookout/ayar.yerel.json` dosyasına gider, o dosya depoya girmez.
+
+Log komutları her sabah kendiliğinden çalışır. Yalnız okuyan komut yaz ve kullanıcıya göster.
+
+## 3. Ekran listesini çıkar
+
+En önemli adım bu: listede olmayan ekrana kimse bakmaz.
+
+1. Yönlendirme dosyalarını oku. İç içe ve sonradan yüklenen (lazy) modülleri takip et, tam yolları çıkar.
+2. Çalışan sistemden doğrula:
+   ```bash
+   node "${CLAUDE_PLUGIN_ROOT}/scripts/run.mjs" --discover
+   ```
+   Sonuç `.lookout/cikti/kesif.json` dosyasına yazılır. Bu adım için `ayar.json` yeterli.
+3. İkisini birleştirip `.lookout/ekranlar.json` yaz. Yalnız kodda olan menüsüz ekrandır, ekle. Yalnız keşifte olan kodda gözden kaçmıştır, ekle.
+
+Her ekran için düşün:
+
+- `expectData: true`: her gün kayıt olması gereken ekranlar. Denetim kaydı, işlem geçmişi, sipariş listesi. Boş gelirse hata sayılır. Boş olması doğal ekrana koyma, her sabah yanlış alarm verir.
+- `priority: true`: durursa iş duran en çok 10-15 ekran. Her gün ilk sırada taranır.
+- `from`: `/siparisler/:id` gibi detay ekranında örnek kaydın bulunacağı liste ekranı.
+- `start` ve `steps`: "Listele" düğmesine basmadan dolmayan ya da satıra tıklayınca açılan ekranlar. Kaydet, sil, onayla gibi düğmeleri yazma; script zaten basmaz.
+
+Çıkış, dosya indirme ve yazdırma adreslerini listeye alma.
+
+## 4. Dene
+
+Önce 5 farklı ekranla başla: bir liste, bir detay, bir form, denetim kaydı, sekmeli bir ekran.
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/run.mjs" --only /siparisler,/denetim-kayitlari
+```
+
+`ekran/` klasöründeki görüntülere bak: gerçekten doğru ekran mı, veri yüklenmiş mi, yoksa giriş sayfası mı? Sonra tam taramayı çalıştır.
+
+İlk taramada çok bulgu çıkar. Kullanıcıyla geç:
+
+- Yanlış alarmı kaynağında kes: sürekli açık istek `ignoreUrls`, tanınmayan yükleniyor göstergesi `spinnerSelector`, gürültülü konsol mesajı `ignoreConsole`.
+- Sistem genelde yavaşsa eşikleri yükselt. Her ekran "yavaş" çıkarsa kimse listeyi okumaz.
+- Tarama 5 dakikayı aşıyorsa `workers` değerini artır; test sunucusu zorlanırsa azalt.
+
+## 5. Bitir
+
+Kullanıcıya özetle: kaç ekran, hangi log kaynakları, ne kadar sürdü, neye bakılamıyor. `.lookout/ayar.json`, `.lookout/ekranlar.json` ve `.lookout/.gitignore` depoya girecek; commit için onay al.

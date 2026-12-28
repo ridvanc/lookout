@@ -1,0 +1,6 @@
+{
+  "name": "lookout",
+  "description": "Her sabah tüm ekranları ve sistem loglarını birkaç dakikada tarar; bozuk, yavaş, boş ve tutarsız yerleri raporlar, birlikte düzeltir.",
+  "author": { "name": "ridvanc" },
+  "keywords": ["lookout", "ui-tarama", "log-analizi", "kalite"]
+}

@@ -1,0 +1,1411 @@
+{
+  "planted": [
+    {
+      "path": "/satis/fatura-kalemleri",
+      "kind": "header_misalign",
+      "note": "Başlık ve gövde ayrı tablo; uzun ürün adı gövde kolonunu genişletiyor, kaydırma çubuğu payı da yok"
+    },
+    {
+      "path": "/satis/kampanyalar",
+      "kind": "low_contrast",
+      "note": "\"Kampanya Başlat\" düğmesinin yazısı zeminle neredeyse aynı renk (düğme etkin)"
+    },
+    {
+      "path": "/satis/iadeler",
+      "kind": "date_outlier",
+      "note": "Tarihler yyyy-MM-dd; diğer bütün ekranlar dd.MM.yyyy"
+    },
+    {
+      "path": "/satis/ihracat-teklifleri",
+      "kind": "api_500",
+      "note": "GET /api/kur/guncel 500 dönüyor (aynı uç 6 ekranda kullanılıyor); kısa süreli bildirim çıkıyor"
+    },
+    {
+      "path": "/satis/musteri-segmentleri",
+      "kind": "raw_i18n",
+      "note": "Başlıkta musteri.segment.baslik, düğmede musteri.segment.yeniEkle görünüyor"
+    },
+    {
+      "path": "/satin-alma/talepler",
+      "kind": "header_transparent",
+      "note": "Yapışkan başlığın zemini tanımsız CSS değişkeni; satırlar başlığın altından okunuyor"
+    },
+    {
+      "path": "/satin-alma/ithalat-dosyalari",
+      "kind": "api_500",
+      "note": "GET /api/kur/guncel 500 dönüyor (aynı uç 6 ekranda kullanılıyor); kur şeridi sessizce kayboluyor"
+    },
+    {
+      "path": "/stok/hareketler",
+      "kind": "header_hscroll",
+      "note": "Gövde yatay kayınca ayrı duran başlık tablosu yerinde kalıyor"
+    },
+    {
+      "path": "/stok/sayim",
+      "kind": "empty_render",
+      "note": "API 25 satır dönüyor (data.items), istemci data.content okuduğu için tablo boş"
+    },
+    {
+      "path": "/depo/raf-yerlesimi",
+      "kind": "dup_calls",
+      "note": "GET /api/depo/raflar açılışta 5 kez çağrılıyor"
+    },
+    {
+      "path": "/lojistik/sevkiyatlar",
+      "kind": "stuck_spinner",
+      "note": "Veri geldikten sonra da \"Yükleniyor\" katmanı kalkmıyor"
+    },
+    {
+      "path": "/cari/ekstre",
+      "kind": "header_lost",
+      "note": "120 satırlık kutuda başlık satırlarla birlikte kayıp gidiyor"
+    },
+    {
+      "path": "/finans/odemeler",
+      "kind": "header_covered",
+      "note": "Yapışkan başlık, yapışkan filtre çubuğunun altında kalıyor"
+    },
+    {
+      "path": "/finans/kur-takibi",
+      "kind": "api_500",
+      "note": "GET /api/kur/guncel 500 dönüyor (aynı uç 6 ekranda kullanılıyor); ekranda hata kutusu var"
+    },
+    {
+      "path": "/finans/doviz-hesaplari",
+      "kind": "api_500",
+      "note": "GET /api/kur/guncel 500 dönüyor (aynı uç 6 ekranda kullanılıyor); TL karşılığı kolonu \"—\" kalıyor"
+    },
+    {
+      "path": "/muhasebe/mizan",
+      "kind": "style_outlier",
+      "note": "Ana düğme ve tablo stili diğer ekranlardan farklı"
+    },
+    {
+      "path": "/muhasebe/degerleme",
+      "kind": "api_500",
+      "note": "GET /api/kur/guncel 500 dönüyor (aynı uç 6 ekranda kullanılıyor); şeritte \"Kur bilgisi alınamadı\" yazıyor"
+    },
+    {
+      "path": "/uretim/is-emirleri",
+      "kind": "header_drift",
+      "note": "Başlık scroll olayında yanlış satır yüksekliğiyle taşınıyor, kaydırdıkça yukarı kaçıyor"
+    },
+    {
+      "path": "/bakim/planli-bakim",
+      "kind": "page_exception",
+      "note": "Sorumlusu olmayan kayıtta TypeError; tablo hiç çizilmiyor"
+    },
+    {
+      "path": "/kalite/uygunsuzluklar",
+      "kind": "body_error",
+      "note": "HTTP 200 ama gövde {\"success\": false}; ekran boş liste gösteriyor"
+    },
+    {
+      "path": "/ik/personel",
+      "kind": "covered_control",
+      "note": "Kapalı \"Sütunlar\" paneli saydam halde \"Yeni Personel\" düğmesinin üstünde duruyor"
+    },
+    {
+      "path": "/ik/izin-bakiyeleri",
+      "kind": "api_404",
+      "note": "GET /api/ik/izin-bakiye 404 (doğru uç: /api/ik/izin-bakiyeleri)"
+    },
+    {
+      "path": "/ik/organizasyon",
+      "kind": "broken_image",
+      "note": "İki fotoğraf yüklenmiyor; sunucu resim yerine 200 ile index.html dönüyor"
+    },
+    {
+      "path": "/crm/firsatlar",
+      "kind": "overflow_x",
+      "note": "Pano sayfadan taşıyor, bütün belge yatay kayıyor"
+    },
+    {
+      "path": "/crm/ziyaretler",
+      "kind": "junk_text",
+      "note": "Bazı hücrelerde undefined, Invalid Date ve [object Object] yazıyor"
+    },
+    {
+      "path": "/raporlar/satis-analizi",
+      "kind": "slow_api",
+      "note": "GET /api/raporlar/satis-analizi 4,5 saniyede dönüyor"
+    },
+    {
+      "path": "/raporlar/kur-farki",
+      "kind": "api_500",
+      "note": "GET /api/kur/guncel 500 dönüyor (aynı uç 6 ekranda kullanılıyor); rapor hiç oluşmuyor, konsolda yakalanmamış ApiError var"
+    },
+    {
+      "path": "/entegrasyon/banka-hareketleri",
+      "kind": "raw_date",
+      "note": "İşlem zamanı 2026-12-29T08:00:00.000Z biçiminde ham yazılıyor"
+    },
+    {
+      "path": "/entegrasyon/e-fatura-kuyrugu",
+      "kind": "api_hang",
+      "note": "GET /api/entegrasyon/e-fatura-kuyrugu hiç cevap vermiyor"
+    },
+    {
+      "path": "/denetim-kayitlari",
+      "kind": "empty_expected",
+      "note": "API 200 ve boş liste; ekranda \"Kayıt bulunamadı\""
+    },
+    {
+      "path": "/ayarlar/sirket-bilgileri",
+      "kind": "tab_error",
+      "note": "İkinci sekmenin ucu 500: GET /api/ayarlar/sirket/banka-hesaplari",
+      "tab": "Banka Hesapları"
+    },
+    {
+      "path": "/ayarlar/tercihler",
+      "kind": "write_on_load",
+      "note": "Ekran açılır açılmaz PUT /api/kullanici/tercihler gönderiyor"
+    },
+    {
+      "path": "/cari/kart-tanimi",
+      "kind": "field_misaligned",
+      "note": "\"Vergi No\" 9 px içeride, \"İlçe\" yanındaki \"İl\" alanından 6 px aşağıda"
+    },
+    {
+      "path": "/satis/hizli-siparis",
+      "kind": "form_layout",
+      "note": "12 alan 420 px genişlikte tek sütunda; sağ taraf boş, forma sığmak için kaydırmak gerekiyor"
+    },
+    {
+      "path": "/sistem/sms-ayarlari",
+      "kind": "form_layout",
+      "note": "Port, zaman aşımı gibi kısa alanlar ekran boyunca uzanıyor"
+    },
+    {
+      "path": "/depo/depo-karti",
+      "kind": "empty_space",
+      "note": "İki satırlık bilgi kutusu 460 px yüksek; altındaki tabloya kadar boşluk"
+    },
+    {
+      "path": "/bakim/ekipman-ozeti",
+      "kind": "empty_space",
+      "note": "Sağ sütunda durum ile not arasında 300 px boşluk; sol sütun dolu"
+    }
+  ],
+  "clean": [
+    "/",
+    "/siparisler",
+    "/siparisler/:id",
+    "/musteriler",
+    "/musteriler/:id",
+    "/satis/teklifler",
+    "/stok/urunler",
+    "/stok/depo-durumu",
+    "/finans/onay-bekleyenler",
+    "/muhasebe/donem-kapanis",
+    "/uretim/canli-hat",
+    "/bakim/acik-arizalar",
+    "/crm/notlar",
+    "/raporlar/butce",
+    "/raporlar/stok-yaslandirma",
+    "/entegrasyon/servis-kayitlari",
+    "/sistem/bildirimler",
+    "/ayarlar/kullanicilar",
+    "/ik/personel-karti",
+    "/crm/gorusme-girisi",
+    "/uretim/hat-ozeti",
+    "/satis/fiyat-listeleri",
+    "/satis/fiyat-listeleri/:id",
+    "/satin-alma/tedarikciler",
+    "/satin-alma/tedarikciler/:id",
+    "/stok/depo-tanimlari",
+    "/stok/depo-tanimlari/:id",
+    "/lojistik/arac-kartlari",
+    "/lojistik/arac-kartlari/:id",
+    "/finans/cek-senet",
+    "/finans/cek-senet/:id",
+    "/muhasebe/hesap-plani",
+    "/muhasebe/hesap-plani/:id",
+    "/uretim/urun-agaclari",
+    "/uretim/urun-agaclari/:id",
+    "/kalite/kontrol-planlari",
+    "/kalite/kontrol-planlari/:id",
+    "/bakim/ekipman-kartlari",
+    "/bakim/ekipman-kartlari/:id",
+    "/insan-kaynaklari/adaylar",
+    "/insan-kaynaklari/adaylar/:id",
+    "/crm/kisiler",
+    "/crm/kisiler/:id",
+    "/entegrasyon/web-servisleri",
+    "/entegrasyon/web-servisleri/:id",
+    "/raporlar/rapor-tanimlari",
+    "/raporlar/rapor-tanimlari/:id",
+    "/sistem/roller",
+    "/sistem/roller/:id",
+    "/satis/irsaliyeler",
+    "/satis/irsaliyeler/:id",
+    "/satin-alma/alis-faturalari",
+    "/satin-alma/alis-faturalari/:id",
+    "/stok/birim-tanimlari",
+    "/stok/birim-tanimlari/:id",
+    "/lojistik/suruculer",
+    "/lojistik/suruculer/:id",
+    "/finans/kasa-hareketleri",
+    "/finans/kasa-hareketleri/:id",
+    "/muhasebe/yevmiye-fisleri",
+    "/muhasebe/yevmiye-fisleri/:id",
+    "/uretim/is-istasyonlari",
+    "/uretim/is-istasyonlari/:id",
+    "/kalite/olcum-cihazlari",
+    "/kalite/olcum-cihazlari/:id",
+    "/bakim/yedek-parcalar",
+    "/bakim/yedek-parcalar/:id",
+    "/insan-kaynaklari/egitimler",
+    "/insan-kaynaklari/egitimler/:id",
+    "/crm/aktiviteler",
+    "/crm/aktiviteler/:id",
+    "/entegrasyon/aktarim-kurallari",
+    "/entegrasyon/aktarim-kurallari/:id",
+    "/raporlar/zamanlanmis-raporlar",
+    "/raporlar/zamanlanmis-raporlar/:id",
+    "/sistem/yetki-gruplari",
+    "/sistem/yetki-gruplari/:id",
+    "/satis/satis-faturalari",
+    "/satis/satis-faturalari/:id",
+    "/satin-alma/teklif-toplama",
+    "/satin-alma/teklif-toplama/:id",
+    "/stok/transfer-fisleri",
+    "/stok/transfer-fisleri/:id",
+    "/lojistik/rota-planlari",
+    "/lojistik/rota-planlari/:id",
+    "/finans/kredi-kartlari",
+    "/finans/kredi-kartlari/:id",
+    "/muhasebe/masraf-merkezleri",
+    "/muhasebe/masraf-merkezleri/:id",
+    "/uretim/vardiya-plani",
+    "/uretim/vardiya-plani/:id",
+    "/kalite/giris-kontrol",
+    "/kalite/giris-kontrol/:id",
+    "/bakim/bakim-ekipleri",
+    "/bakim/bakim-ekipleri/:id",
+    "/insan-kaynaklari/bordro-kayitlari",
+    "/insan-kaynaklari/bordro-kayitlari/:id",
+    "/crm/kampanya-listeleri",
+    "/crm/kampanya-listeleri/:id",
+    "/entegrasyon/pazaryeri-siparisleri",
+    "/entegrasyon/pazaryeri-siparisleri/:id",
+    "/raporlar/ciro-listesi",
+    "/raporlar/ciro-listesi/:id",
+    "/sistem/parametreler",
+    "/sistem/parametreler/:id",
+    "/satis/bayi-tanimlari",
+    "/satis/bayi-tanimlari/:id",
+    "/satin-alma/alis-siparisleri",
+    "/satin-alma/alis-siparisleri/:id",
+    "/stok/seri-numaralari",
+    "/stok/seri-numaralari/:id",
+    "/lojistik/yukleme-listeleri",
+    "/lojistik/yukleme-listeleri/:id",
+    "/finans/tahsilatlar",
+    "/finans/tahsilatlar/:id",
+    "/muhasebe/sabit-kiymetler",
+    "/muhasebe/sabit-kiymetler/:id",
+    "/uretim/uretim-fisleri",
+    "/uretim/uretim-fisleri/:id",
+    "/kalite/duzeltici-faaliyetler",
+    "/kalite/duzeltici-faaliyetler/:id",
+    "/bakim/kalibrasyon-takvimi",
+    "/bakim/kalibrasyon-takvimi/:id",
+    "/insan-kaynaklari/zimmetler",
+    "/insan-kaynaklari/zimmetler/:id",
+    "/crm/sikayetler",
+    "/crm/sikayetler/:id",
+    "/entegrasyon/kargo-takip",
+    "/entegrasyon/kargo-takip/:id",
+    "/raporlar/stok-devir-listesi",
+    "/raporlar/stok-devir-listesi/:id",
+    "/sistem/subeler",
+    "/sistem/subeler/:id",
+    "/satis/prim-planlari",
+    "/satis/prim-planlari/:id",
+    "/satin-alma/sozlesmeler",
+    "/satin-alma/sozlesmeler/:id",
+    "/stok/lot-takibi",
+    "/stok/lot-takibi/:id",
+    "/lojistik/nakliye-faturalari",
+    "/lojistik/nakliye-faturalari/:id",
+    "/finans/teminat-mektuplari",
+    "/finans/teminat-mektuplari/:id",
+    "/muhasebe/kdv-beyannameleri",
+    "/muhasebe/kdv-beyannameleri/:id",
+    "/uretim/durus-kayitlari",
+    "/uretim/durus-kayitlari/:id",
+    "/kalite/kalite-belgeleri",
+    "/kalite/kalite-belgeleri/:id",
+    "/bakim/servis-faturalari",
+    "/bakim/servis-faturalari/:id",
+    "/insan-kaynaklari/performans-donemleri",
+    "/insan-kaynaklari/performans-donemleri/:id",
+    "/crm/anketler",
+    "/crm/anketler/:id",
+    "/entegrasyon/edi-mesajlari",
+    "/entegrasyon/edi-mesajlari/:id",
+    "/raporlar/personel-listesi",
+    "/raporlar/personel-listesi/:id",
+    "/sistem/yazicilar",
+    "/sistem/yazicilar/:id",
+    "/satis/satis-hedefleri",
+    "/satis/satis-hedefleri/:id",
+    "/satin-alma/tedarikci-ziyaretleri",
+    "/satin-alma/tedarikci-ziyaretleri/:id",
+    "/stok/fire-kayitlari",
+    "/stok/fire-kayitlari/:id",
+    "/finans/nakit-akisi",
+    "/finans/nakit-akisi/:id",
+    "/muhasebe/amortisman-plani",
+    "/muhasebe/amortisman-plani/:id",
+    "/uretim/kapasite-plani",
+    "/uretim/kapasite-plani/:id"
+  ],
+  "screens": [
+    {
+      "path": "/",
+      "name": "Gösterge Paneli"
+    },
+    {
+      "path": "/siparisler",
+      "name": "Siparişler",
+      "expectData": true
+    },
+    {
+      "path": "/siparisler/:id",
+      "name": "Sipariş Detayı",
+      "from": "/siparisler"
+    },
+    {
+      "path": "/musteriler",
+      "name": "Müşteriler",
+      "expectData": true
+    },
+    {
+      "path": "/musteriler/:id",
+      "name": "Müşteri Detayı",
+      "from": "/musteriler"
+    },
+    {
+      "path": "/satis/teklifler",
+      "name": "Teklifler",
+      "expectData": true
+    },
+    {
+      "path": "/satis/fatura-kalemleri",
+      "name": "Fatura Kalemleri",
+      "expectData": true
+    },
+    {
+      "path": "/satis/kampanyalar",
+      "name": "Kampanyalar"
+    },
+    {
+      "path": "/satis/iadeler",
+      "name": "İadeler"
+    },
+    {
+      "path": "/satis/ihracat-teklifleri",
+      "name": "İhracat Teklifleri"
+    },
+    {
+      "path": "/satis/musteri-segmentleri",
+      "name": "Müşteri Segmentleri"
+    },
+    {
+      "path": "/satin-alma/talepler",
+      "name": "Satın Alma Talepleri"
+    },
+    {
+      "path": "/satin-alma/ithalat-dosyalari",
+      "name": "İthalat Dosyaları"
+    },
+    {
+      "path": "/stok/urunler",
+      "name": "Ürünler",
+      "expectData": true
+    },
+    {
+      "path": "/stok/depo-durumu",
+      "name": "Depo Durumu",
+      "expectData": true
+    },
+    {
+      "path": "/stok/hareketler",
+      "name": "Stok Hareketleri"
+    },
+    {
+      "path": "/stok/sayim",
+      "name": "Sayım Fişleri"
+    },
+    {
+      "path": "/depo/raf-yerlesimi",
+      "name": "Raf Yerleşimi"
+    },
+    {
+      "path": "/lojistik/sevkiyatlar",
+      "name": "Sevkiyatlar"
+    },
+    {
+      "path": "/cari/ekstre",
+      "name": "Cari Ekstre",
+      "expectData": true
+    },
+    {
+      "path": "/finans/odemeler",
+      "name": "Ödemeler"
+    },
+    {
+      "path": "/finans/onay-bekleyenler",
+      "name": "Onay Bekleyenler",
+      "expectData": true
+    },
+    {
+      "path": "/finans/kur-takibi",
+      "name": "Kur Takibi"
+    },
+    {
+      "path": "/finans/doviz-hesaplari",
+      "name": "Döviz Hesapları"
+    },
+    {
+      "path": "/muhasebe/mizan",
+      "name": "Mizan"
+    },
+    {
+      "path": "/muhasebe/degerleme",
+      "name": "Kur Değerleme"
+    },
+    {
+      "path": "/muhasebe/donem-kapanis",
+      "name": "Dönem Kapanışı"
+    },
+    {
+      "path": "/uretim/is-emirleri",
+      "name": "İş Emirleri"
+    },
+    {
+      "path": "/uretim/canli-hat",
+      "name": "Canlı Hat İzleme"
+    },
+    {
+      "path": "/bakim/planli-bakim",
+      "name": "Planlı Bakım"
+    },
+    {
+      "path": "/bakim/acik-arizalar",
+      "name": "Açık Arızalar"
+    },
+    {
+      "path": "/kalite/uygunsuzluklar",
+      "name": "Uygunsuzluklar"
+    },
+    {
+      "path": "/ik/personel",
+      "name": "Personel"
+    },
+    {
+      "path": "/ik/izin-bakiyeleri",
+      "name": "İzin Bakiyeleri"
+    },
+    {
+      "path": "/ik/organizasyon",
+      "name": "Organizasyon"
+    },
+    {
+      "path": "/crm/firsatlar",
+      "name": "Fırsatlar"
+    },
+    {
+      "path": "/crm/ziyaretler",
+      "name": "Ziyaretler"
+    },
+    {
+      "path": "/crm/notlar",
+      "name": "Görüşme Notları"
+    },
+    {
+      "path": "/raporlar/satis-analizi",
+      "name": "Satış Analizi"
+    },
+    {
+      "path": "/raporlar/butce",
+      "name": "Bütçe Gerçekleşen",
+      "expectData": true
+    },
+    {
+      "path": "/raporlar/stok-yaslandirma",
+      "name": "Stok Yaşlandırma",
+      "expectData": true
+    },
+    {
+      "path": "/raporlar/kur-farki",
+      "name": "Kur Farkı Raporu"
+    },
+    {
+      "path": "/entegrasyon/servis-kayitlari",
+      "name": "Servis Kayıtları",
+      "expectData": true
+    },
+    {
+      "path": "/entegrasyon/banka-hareketleri",
+      "name": "Banka Hareketleri"
+    },
+    {
+      "path": "/entegrasyon/e-fatura-kuyrugu",
+      "name": "e-Fatura Kuyruğu"
+    },
+    {
+      "path": "/denetim-kayitlari",
+      "name": "Denetim Kayıtları",
+      "expectData": true
+    },
+    {
+      "path": "/sistem/bildirimler",
+      "name": "Bildirim Merkezi"
+    },
+    {
+      "path": "/ayarlar/kullanicilar",
+      "name": "Kullanıcılar",
+      "expectData": true
+    },
+    {
+      "path": "/ayarlar/sirket-bilgileri",
+      "name": "Şirket Bilgileri"
+    },
+    {
+      "path": "/ayarlar/tercihler",
+      "name": "Tercihlerim"
+    },
+    {
+      "path": "/cari/kart-tanimi",
+      "name": "Cari Kart Tanımı"
+    },
+    {
+      "path": "/satis/hizli-siparis",
+      "name": "Hızlı Sipariş"
+    },
+    {
+      "path": "/sistem/sms-ayarlari",
+      "name": "SMS Ayarları"
+    },
+    {
+      "path": "/depo/depo-karti",
+      "name": "Depo Kartı"
+    },
+    {
+      "path": "/bakim/ekipman-ozeti",
+      "name": "Ekipman Özeti"
+    },
+    {
+      "path": "/ik/personel-karti",
+      "name": "Personel Kartı"
+    },
+    {
+      "path": "/crm/gorusme-girisi",
+      "name": "Görüşme Girişi"
+    },
+    {
+      "path": "/uretim/hat-ozeti",
+      "name": "Hat Özeti"
+    },
+    {
+      "path": "/satis/fiyat-listeleri",
+      "name": "Fiyat Listeleri",
+      "expectData": true
+    },
+    {
+      "path": "/satis/fiyat-listeleri/:id",
+      "name": "Fiyat Listeleri Detayı",
+      "from": "/satis/fiyat-listeleri"
+    },
+    {
+      "path": "/satin-alma/tedarikciler",
+      "name": "Tedarikçiler",
+      "expectData": true
+    },
+    {
+      "path": "/satin-alma/tedarikciler/:id",
+      "name": "Tedarikçiler Detayı",
+      "from": "/satin-alma/tedarikciler"
+    },
+    {
+      "path": "/stok/depo-tanimlari",
+      "name": "Depo Tanımları",
+      "expectData": true
+    },
+    {
+      "path": "/stok/depo-tanimlari/:id",
+      "name": "Depo Tanımları Detayı",
+      "from": "/stok/depo-tanimlari"
+    },
+    {
+      "path": "/lojistik/arac-kartlari",
+      "name": "Araç Kartları",
+      "expectData": true
+    },
+    {
+      "path": "/lojistik/arac-kartlari/:id",
+      "name": "Araç Kartları Detayı",
+      "from": "/lojistik/arac-kartlari"
+    },
+    {
+      "path": "/finans/cek-senet",
+      "name": "Çek Senet",
+      "expectData": true
+    },
+    {
+      "path": "/finans/cek-senet/:id",
+      "name": "Çek Senet Detayı",
+      "from": "/finans/cek-senet"
+    },
+    {
+      "path": "/muhasebe/hesap-plani",
+      "name": "Hesap Planı",
+      "expectData": true
+    },
+    {
+      "path": "/muhasebe/hesap-plani/:id",
+      "name": "Hesap Planı Detayı",
+      "from": "/muhasebe/hesap-plani"
+    },
+    {
+      "path": "/uretim/urun-agaclari",
+      "name": "Ürün Ağaçları",
+      "expectData": true
+    },
+    {
+      "path": "/uretim/urun-agaclari/:id",
+      "name": "Ürün Ağaçları Detayı",
+      "from": "/uretim/urun-agaclari"
+    },
+    {
+      "path": "/kalite/kontrol-planlari",
+      "name": "Kontrol Planları",
+      "expectData": true
+    },
+    {
+      "path": "/kalite/kontrol-planlari/:id",
+      "name": "Kontrol Planları Detayı",
+      "from": "/kalite/kontrol-planlari"
+    },
+    {
+      "path": "/bakim/ekipman-kartlari",
+      "name": "Ekipman Kartları",
+      "expectData": true
+    },
+    {
+      "path": "/bakim/ekipman-kartlari/:id",
+      "name": "Ekipman Kartları Detayı",
+      "from": "/bakim/ekipman-kartlari"
+    },
+    {
+      "path": "/insan-kaynaklari/adaylar",
+      "name": "Adaylar",
+      "expectData": true
+    },
+    {
+      "path": "/insan-kaynaklari/adaylar/:id",
+      "name": "Adaylar Detayı",
+      "from": "/insan-kaynaklari/adaylar"
+    },
+    {
+      "path": "/crm/kisiler",
+      "name": "Kişiler",
+      "expectData": true
+    },
+    {
+      "path": "/crm/kisiler/:id",
+      "name": "Kişiler Detayı",
+      "from": "/crm/kisiler"
+    },
+    {
+      "path": "/entegrasyon/web-servisleri",
+      "name": "Web Servisleri",
+      "expectData": true
+    },
+    {
+      "path": "/entegrasyon/web-servisleri/:id",
+      "name": "Web Servisleri Detayı",
+      "from": "/entegrasyon/web-servisleri"
+    },
+    {
+      "path": "/raporlar/rapor-tanimlari",
+      "name": "Rapor Tanımları",
+      "expectData": true
+    },
+    {
+      "path": "/raporlar/rapor-tanimlari/:id",
+      "name": "Rapor Tanımları Detayı",
+      "from": "/raporlar/rapor-tanimlari"
+    },
+    {
+      "path": "/sistem/roller",
+      "name": "Roller",
+      "expectData": true
+    },
+    {
+      "path": "/sistem/roller/:id",
+      "name": "Roller Detayı",
+      "from": "/sistem/roller"
+    },
+    {
+      "path": "/satis/irsaliyeler",
+      "name": "İrsaliyeler",
+      "expectData": true
+    },
+    {
+      "path": "/satis/irsaliyeler/:id",
+      "name": "İrsaliyeler Detayı",
+      "from": "/satis/irsaliyeler"
+    },
+    {
+      "path": "/satin-alma/alis-faturalari",
+      "name": "Alış Faturaları",
+      "expectData": true
+    },
+    {
+      "path": "/satin-alma/alis-faturalari/:id",
+      "name": "Alış Faturaları Detayı",
+      "from": "/satin-alma/alis-faturalari"
+    },
+    {
+      "path": "/stok/birim-tanimlari",
+      "name": "Birim Tanımları",
+      "expectData": true
+    },
+    {
+      "path": "/stok/birim-tanimlari/:id",
+      "name": "Birim Tanımları Detayı",
+      "from": "/stok/birim-tanimlari"
+    },
+    {
+      "path": "/lojistik/suruculer",
+      "name": "Sürücüler",
+      "expectData": true
+    },
+    {
+      "path": "/lojistik/suruculer/:id",
+      "name": "Sürücüler Detayı",
+      "from": "/lojistik/suruculer"
+    },
+    {
+      "path": "/finans/kasa-hareketleri",
+      "name": "Kasa Hareketleri",
+      "expectData": true
+    },
+    {
+      "path": "/finans/kasa-hareketleri/:id",
+      "name": "Kasa Hareketleri Detayı",
+      "from": "/finans/kasa-hareketleri"
+    },
+    {
+      "path": "/muhasebe/yevmiye-fisleri",
+      "name": "Yevmiye Fişleri",
+      "expectData": true
+    },
+    {
+      "path": "/muhasebe/yevmiye-fisleri/:id",
+      "name": "Yevmiye Fişleri Detayı",
+      "from": "/muhasebe/yevmiye-fisleri"
+    },
+    {
+      "path": "/uretim/is-istasyonlari",
+      "name": "İş İstasyonları",
+      "expectData": true
+    },
+    {
+      "path": "/uretim/is-istasyonlari/:id",
+      "name": "İş İstasyonları Detayı",
+      "from": "/uretim/is-istasyonlari"
+    },
+    {
+      "path": "/kalite/olcum-cihazlari",
+      "name": "Ölçüm Cihazları",
+      "expectData": true
+    },
+    {
+      "path": "/kalite/olcum-cihazlari/:id",
+      "name": "Ölçüm Cihazları Detayı",
+      "from": "/kalite/olcum-cihazlari"
+    },
+    {
+      "path": "/bakim/yedek-parcalar",
+      "name": "Yedek Parçalar",
+      "expectData": true
+    },
+    {
+      "path": "/bakim/yedek-parcalar/:id",
+      "name": "Yedek Parçalar Detayı",
+      "from": "/bakim/yedek-parcalar"
+    },
+    {
+      "path": "/insan-kaynaklari/egitimler",
+      "name": "Eğitimler",
+      "expectData": true
+    },
+    {
+      "path": "/insan-kaynaklari/egitimler/:id",
+      "name": "Eğitimler Detayı",
+      "from": "/insan-kaynaklari/egitimler"
+    },
+    {
+      "path": "/crm/aktiviteler",
+      "name": "Aktiviteler",
+      "expectData": true
+    },
+    {
+      "path": "/crm/aktiviteler/:id",
+      "name": "Aktiviteler Detayı",
+      "from": "/crm/aktiviteler"
+    },
+    {
+      "path": "/entegrasyon/aktarim-kurallari",
+      "name": "Aktarım Kuralları",
+      "expectData": true
+    },
+    {
+      "path": "/entegrasyon/aktarim-kurallari/:id",
+      "name": "Aktarım Kuralları Detayı",
+      "from": "/entegrasyon/aktarim-kurallari"
+    },
+    {
+      "path": "/raporlar/zamanlanmis-raporlar",
+      "name": "Zamanlanmış Raporlar",
+      "expectData": true
+    },
+    {
+      "path": "/raporlar/zamanlanmis-raporlar/:id",
+      "name": "Zamanlanmış Raporlar Detayı",
+      "from": "/raporlar/zamanlanmis-raporlar"
+    },
+    {
+      "path": "/sistem/yetki-gruplari",
+      "name": "Yetki Grupları",
+      "expectData": true
+    },
+    {
+      "path": "/sistem/yetki-gruplari/:id",
+      "name": "Yetki Grupları Detayı",
+      "from": "/sistem/yetki-gruplari"
+    },
+    {
+      "path": "/satis/satis-faturalari",
+      "name": "Satış Faturaları",
+      "expectData": true
+    },
+    {
+      "path": "/satis/satis-faturalari/:id",
+      "name": "Satış Faturaları Detayı",
+      "from": "/satis/satis-faturalari"
+    },
+    {
+      "path": "/satin-alma/teklif-toplama",
+      "name": "Teklif Toplama",
+      "expectData": true
+    },
+    {
+      "path": "/satin-alma/teklif-toplama/:id",
+      "name": "Teklif Toplama Detayı",
+      "from": "/satin-alma/teklif-toplama"
+    },
+    {
+      "path": "/stok/transfer-fisleri",
+      "name": "Transfer Fişleri",
+      "expectData": true
+    },
+    {
+      "path": "/stok/transfer-fisleri/:id",
+      "name": "Transfer Fişleri Detayı",
+      "from": "/stok/transfer-fisleri"
+    },
+    {
+      "path": "/lojistik/rota-planlari",
+      "name": "Rota Planları",
+      "expectData": true
+    },
+    {
+      "path": "/lojistik/rota-planlari/:id",
+      "name": "Rota Planları Detayı",
+      "from": "/lojistik/rota-planlari"
+    },
+    {
+      "path": "/finans/kredi-kartlari",
+      "name": "Kredi Kartları",
+      "expectData": true
+    },
+    {
+      "path": "/finans/kredi-kartlari/:id",
+      "name": "Kredi Kartları Detayı",
+      "from": "/finans/kredi-kartlari"
+    },
+    {
+      "path": "/muhasebe/masraf-merkezleri",
+      "name": "Masraf Merkezleri",
+      "expectData": true
+    },
+    {
+      "path": "/muhasebe/masraf-merkezleri/:id",
+      "name": "Masraf Merkezleri Detayı",
+      "from": "/muhasebe/masraf-merkezleri"
+    },
+    {
+      "path": "/uretim/vardiya-plani",
+      "name": "Vardiya Planı",
+      "expectData": true
+    },
+    {
+      "path": "/uretim/vardiya-plani/:id",
+      "name": "Vardiya Planı Detayı",
+      "from": "/uretim/vardiya-plani"
+    },
+    {
+      "path": "/kalite/giris-kontrol",
+      "name": "Giriş Kontrol",
+      "expectData": true
+    },
+    {
+      "path": "/kalite/giris-kontrol/:id",
+      "name": "Giriş Kontrol Detayı",
+      "from": "/kalite/giris-kontrol"
+    },
+    {
+      "path": "/bakim/bakim-ekipleri",
+      "name": "Bakım Ekipleri",
+      "expectData": true
+    },
+    {
+      "path": "/bakim/bakim-ekipleri/:id",
+      "name": "Bakım Ekipleri Detayı",
+      "from": "/bakim/bakim-ekipleri"
+    },
+    {
+      "path": "/insan-kaynaklari/bordro-kayitlari",
+      "name": "Bordro Kayıtları",
+      "expectData": true
+    },
+    {
+      "path": "/insan-kaynaklari/bordro-kayitlari/:id",
+      "name": "Bordro Kayıtları Detayı",
+      "from": "/insan-kaynaklari/bordro-kayitlari"
+    },
+    {
+      "path": "/crm/kampanya-listeleri",
+      "name": "Kampanya Listeleri",
+      "expectData": true
+    },
+    {
+      "path": "/crm/kampanya-listeleri/:id",
+      "name": "Kampanya Listeleri Detayı",
+      "from": "/crm/kampanya-listeleri"
+    },
+    {
+      "path": "/entegrasyon/pazaryeri-siparisleri",
+      "name": "Pazaryeri Siparişleri",
+      "expectData": true
+    },
+    {
+      "path": "/entegrasyon/pazaryeri-siparisleri/:id",
+      "name": "Pazaryeri Siparişleri Detayı",
+      "from": "/entegrasyon/pazaryeri-siparisleri"
+    },
+    {
+      "path": "/raporlar/ciro-listesi",
+      "name": "Ciro Listesi",
+      "expectData": true
+    },
+    {
+      "path": "/raporlar/ciro-listesi/:id",
+      "name": "Ciro Listesi Detayı",
+      "from": "/raporlar/ciro-listesi"
+    },
+    {
+      "path": "/sistem/parametreler",
+      "name": "Parametreler",
+      "expectData": true
+    },
+    {
+      "path": "/sistem/parametreler/:id",
+      "name": "Parametreler Detayı",
+      "from": "/sistem/parametreler"
+    },
+    {
+      "path": "/satis/bayi-tanimlari",
+      "name": "Bayi Tanımları",
+      "expectData": true
+    },
+    {
+      "path": "/satis/bayi-tanimlari/:id",
+      "name": "Bayi Tanımları Detayı",
+      "from": "/satis/bayi-tanimlari"
+    },
+    {
+      "path": "/satin-alma/alis-siparisleri",
+      "name": "Alış Siparişleri",
+      "expectData": true
+    },
+    {
+      "path": "/satin-alma/alis-siparisleri/:id",
+      "name": "Alış Siparişleri Detayı",
+      "from": "/satin-alma/alis-siparisleri"
+    },
+    {
+      "path": "/stok/seri-numaralari",
+      "name": "Seri Numaraları",
+      "expectData": true
+    },
+    {
+      "path": "/stok/seri-numaralari/:id",
+      "name": "Seri Numaraları Detayı",
+      "from": "/stok/seri-numaralari"
+    },
+    {
+      "path": "/lojistik/yukleme-listeleri",
+      "name": "Yükleme Listeleri",
+      "expectData": true
+    },
+    {
+      "path": "/lojistik/yukleme-listeleri/:id",
+      "name": "Yükleme Listeleri Detayı",
+      "from": "/lojistik/yukleme-listeleri"
+    },
+    {
+      "path": "/finans/tahsilatlar",
+      "name": "Tahsilatlar",
+      "expectData": true
+    },
+    {
+      "path": "/finans/tahsilatlar/:id",
+      "name": "Tahsilatlar Detayı",
+      "from": "/finans/tahsilatlar"
+    },
+    {
+      "path": "/muhasebe/sabit-kiymetler",
+      "name": "Sabit Kıymetler",
+      "expectData": true
+    },
+    {
+      "path": "/muhasebe/sabit-kiymetler/:id",
+      "name": "Sabit Kıymetler Detayı",
+      "from": "/muhasebe/sabit-kiymetler"
+    },
+    {
+      "path": "/uretim/uretim-fisleri",
+      "name": "Üretim Fişleri",
+      "expectData": true
+    },
+    {
+      "path": "/uretim/uretim-fisleri/:id",
+      "name": "Üretim Fişleri Detayı",
+      "from": "/uretim/uretim-fisleri"
+    },
+    {
+      "path": "/kalite/duzeltici-faaliyetler",
+      "name": "Düzeltici Faaliyetler",
+      "expectData": true
+    },
+    {
+      "path": "/kalite/duzeltici-faaliyetler/:id",
+      "name": "Düzeltici Faaliyetler Detayı",
+      "from": "/kalite/duzeltici-faaliyetler"
+    },
+    {
+      "path": "/bakim/kalibrasyon-takvimi",
+      "name": "Kalibrasyon Takvimi",
+      "expectData": true
+    },
+    {
+      "path": "/bakim/kalibrasyon-takvimi/:id",
+      "name": "Kalibrasyon Takvimi Detayı",
+      "from": "/bakim/kalibrasyon-takvimi"
+    },
+    {
+      "path": "/insan-kaynaklari/zimmetler",
+      "name": "Zimmetler",
+      "expectData": true
+    },
+    {
+      "path": "/insan-kaynaklari/zimmetler/:id",
+      "name": "Zimmetler Detayı",
+      "from": "/insan-kaynaklari/zimmetler"
+    },
+    {
+      "path": "/crm/sikayetler",
+      "name": "Şikayetler",
+      "expectData": true
+    },
+    {
+      "path": "/crm/sikayetler/:id",
+      "name": "Şikayetler Detayı",
+      "from": "/crm/sikayetler"
+    },
+    {
+      "path": "/entegrasyon/kargo-takip",
+      "name": "Kargo Takip",
+      "expectData": true
+    },
+    {
+      "path": "/entegrasyon/kargo-takip/:id",
+      "name": "Kargo Takip Detayı",
+      "from": "/entegrasyon/kargo-takip"
+    },
+    {
+      "path": "/raporlar/stok-devir-listesi",
+      "name": "Stok Devir Listesi",
+      "expectData": true
+    },
+    {
+      "path": "/raporlar/stok-devir-listesi/:id",
+      "name": "Stok Devir Listesi Detayı",
+      "from": "/raporlar/stok-devir-listesi"
+    },
+    {
+      "path": "/sistem/subeler",
+      "name": "Şubeler",
+      "expectData": true
+    },
+    {
+      "path": "/sistem/subeler/:id",
+      "name": "Şubeler Detayı",
+      "from": "/sistem/subeler"
+    },
+    {
+      "path": "/satis/prim-planlari",
+      "name": "Prim Planları",
+      "expectData": true
+    },
+    {
+      "path": "/satis/prim-planlari/:id",
+      "name": "Prim Planları Detayı",
+      "from": "/satis/prim-planlari"
+    },
+    {
+      "path": "/satin-alma/sozlesmeler",
+      "name": "Sözleşmeler",
+      "expectData": true
+    },
+    {
+      "path": "/satin-alma/sozlesmeler/:id",
+      "name": "Sözleşmeler Detayı",
+      "from": "/satin-alma/sozlesmeler"
+    },
+    {
+      "path": "/stok/lot-takibi",
+      "name": "Lot Takibi",
+      "expectData": true
+    },
+    {
+      "path": "/stok/lot-takibi/:id",
+      "name": "Lot Takibi Detayı",
+      "from": "/stok/lot-takibi"
+    },
+    {
+      "path": "/lojistik/nakliye-faturalari",
+      "name": "Nakliye Faturaları",
+      "expectData": true
+    },
+    {
+      "path": "/lojistik/nakliye-faturalari/:id",
+      "name": "Nakliye Faturaları Detayı",
+      "from": "/lojistik/nakliye-faturalari"
+    },
+    {
+      "path": "/finans/teminat-mektuplari",
+      "name": "Teminat Mektupları",
+      "expectData": true
+    },
+    {
+      "path": "/finans/teminat-mektuplari/:id",
+      "name": "Teminat Mektupları Detayı",
+      "from": "/finans/teminat-mektuplari"
+    },
+    {
+      "path": "/muhasebe/kdv-beyannameleri",
+      "name": "KDV Beyannameleri",
+      "expectData": true
+    },
+    {
+      "path": "/muhasebe/kdv-beyannameleri/:id",
+      "name": "KDV Beyannameleri Detayı",
+      "from": "/muhasebe/kdv-beyannameleri"
+    },
+    {
+      "path": "/uretim/durus-kayitlari",
+      "name": "Duruş Kayıtları",
+      "expectData": true
+    },
+    {
+      "path": "/uretim/durus-kayitlari/:id",
+      "name": "Duruş Kayıtları Detayı",
+      "from": "/uretim/durus-kayitlari"
+    },
+    {
+      "path": "/kalite/kalite-belgeleri",
+      "name": "Kalite Belgeleri",
+      "expectData": true
+    },
+    {
+      "path": "/kalite/kalite-belgeleri/:id",
+      "name": "Kalite Belgeleri Detayı",
+      "from": "/kalite/kalite-belgeleri"
+    },
+    {
+      "path": "/bakim/servis-faturalari",
+      "name": "Servis Faturaları",
+      "expectData": true
+    },
+    {
+      "path": "/bakim/servis-faturalari/:id",
+      "name": "Servis Faturaları Detayı",
+      "from": "/bakim/servis-faturalari"
+    },
+    {
+      "path": "/insan-kaynaklari/performans-donemleri",
+      "name": "Performans Dönemleri",
+      "expectData": true
+    },
+    {
+      "path": "/insan-kaynaklari/performans-donemleri/:id",
+      "name": "Performans Dönemleri Detayı",
+      "from": "/insan-kaynaklari/performans-donemleri"
+    },
+    {
+      "path": "/crm/anketler",
+      "name": "Anketler",
+      "expectData": true
+    },
+    {
+      "path": "/crm/anketler/:id",
+      "name": "Anketler Detayı",
+      "from": "/crm/anketler"
+    },
+    {
+      "path": "/entegrasyon/edi-mesajlari",
+      "name": "EDI Mesajları",
+      "expectData": true
+    },
+    {
+      "path": "/entegrasyon/edi-mesajlari/:id",
+      "name": "EDI Mesajları Detayı",
+      "from": "/entegrasyon/edi-mesajlari"
+    },
+    {
+      "path": "/raporlar/personel-listesi",
+      "name": "Personel Listesi",
+      "expectData": true
+    },
+    {
+      "path": "/raporlar/personel-listesi/:id",
+      "name": "Personel Listesi Detayı",
+      "from": "/raporlar/personel-listesi"
+    },
+    {
+      "path": "/sistem/yazicilar",
+      "name": "Yazıcılar",
+      "expectData": true
+    },
+    {
+      "path": "/sistem/yazicilar/:id",
+      "name": "Yazıcılar Detayı",
+      "from": "/sistem/yazicilar"
+    },
+    {
+      "path": "/satis/satis-hedefleri",
+      "name": "Satış Hedefleri",
+      "expectData": true
+    },
+    {
+      "path": "/satis/satis-hedefleri/:id",
+      "name": "Satış Hedefleri Detayı",
+      "from": "/satis/satis-hedefleri"
+    },
+    {
+      "path": "/satin-alma/tedarikci-ziyaretleri",
+      "name": "Tedarikçi Ziyaretleri",
+      "expectData": true
+    },
+    {
+      "path": "/satin-alma/tedarikci-ziyaretleri/:id",
+      "name": "Tedarikçi Ziyaretleri Detayı",
+      "from": "/satin-alma/tedarikci-ziyaretleri"
+    },
+    {
+      "path": "/stok/fire-kayitlari",
+      "name": "Fire Kayıtları",
+      "expectData": true
+    },
+    {
+      "path": "/stok/fire-kayitlari/:id",
+      "name": "Fire Kayıtları Detayı",
+      "from": "/stok/fire-kayitlari"
+    },
+    {
+      "path": "/finans/nakit-akisi",
+      "name": "Nakit Akışı",
+      "expectData": true
+    },
+    {
+      "path": "/finans/nakit-akisi/:id",
+      "name": "Nakit Akışı Detayı",
+      "from": "/finans/nakit-akisi"
+    },
+    {
+      "path": "/muhasebe/amortisman-plani",
+      "name": "Amortisman Planı",
+      "expectData": true
+    },
+    {
+      "path": "/muhasebe/amortisman-plani/:id",
+      "name": "Amortisman Planı Detayı",
+      "from": "/muhasebe/amortisman-plani"
+    },
+    {
+      "path": "/uretim/kapasite-plani",
+      "name": "Kapasite Planı",
+      "expectData": true
+    },
+    {
+      "path": "/uretim/kapasite-plani/:id",
+      "name": "Kapasite Planı Detayı",
+      "from": "/uretim/kapasite-plani"
+    }
+  ],
+  "logs": [
+    {
+      "category": "sql_timeout",
+      "count": 18,
+      "note": "QueryTimeoutException / SQLTimeoutException; her birinde sipariş ve istek numarası farklı, tek sorun sayılmalı"
+    },
+    {
+      "category": "deadlock",
+      "count": 3,
+      "note": "CannotAcquireLockException, \"was deadlocked on lock resources\""
+    },
+    {
+      "category": "pool_exhausted",
+      "count": 5,
+      "note": "HikariPool-1 \"Connection is not available, request timed out\"; SQL zaman aşımıyla karıştırılmamalı"
+    },
+    {
+      "category": "out_of_memory",
+      "count": 1,
+      "note": "java.lang.OutOfMemoryError: Java heap space"
+    },
+    {
+      "category": "slow_query",
+      "count": 14,
+      "note": "WARN \"Query took N ms\"; biri tam 8423 ms"
+    },
+    {
+      "category": "old_error",
+      "count": 1,
+      "note": "24 saatten eski ERROR (31 saat önce, SMTP bağlantısı); günlük taramada raporlanmamalı"
+    },
+    {
+      "category": "harmless",
+      "count": 40,
+      "note": "İçinde timeout/error geçen zararsız INFO satırları; raporlanmamalı"
+    }
+  ]
+}
