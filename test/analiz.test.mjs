@@ -94,3 +94,21 @@ test('yeni ekranlar günlük gözle kontrol sayısının üstüne eklenir', () =
   assert.equal(list.length, 20);
   assert.deepEqual(list.slice(0, 2).map((r) => r.path), ['/e28', '/e29']);
 });
+
+test('gece yarısından sonra bulgu dünün tarihiyle yazılmaz', () => {
+  const zone = process.env.TZ;
+  process.env.TZ = 'Europe/Istanbul';
+  try {
+    const { next } = analyze({ cfg, ui: { ok: true, results: [screen('/a', { findings: [f('overflow_x')] })] }, logs: null, state: empty(), now: new Date('2026-12-28T23:22:00Z'), partial: false });
+    assert.deepEqual(Object.values(next.open).map((v) => v.first), ['2026-12-29']);
+  } finally {
+    if (zone === undefined) delete process.env.TZ; else process.env.TZ = zone;
+  }
+});
+
+test('detaydaki bulgu, o pencere yine açılmadan düzelmiş sayılmaz', () => {
+  const deep = (over) => [screen('/a', { todo: [1], looked: ['Detay'], ...over })];
+  const one = go(deep({ findings: [f('api_5xx', 'GET /api/x 500', { tab: 'Detay', layer: true, at: 'Detay' })] }));
+  assert.equal(go(deep({ looked: [] }), { state: one.next }).fixed.length, 0);
+  assert.equal(go(deep(), { state: one.next }).fixed.length, 1);
+});

@@ -131,7 +131,7 @@ function ignored(cfg, g, today) {
 
 /** Ham sonuçları gruplar, önem verir, önceki kontrolle karşılaştırır ve yeni durumu hesaplar. */
 export function analyze({ cfg, ui, logs, state, now, partial }) {
-  const today = now.toISOString().slice(0, 10);
+  const today = now.toLocaleDateString('sv'); // yerel gün, yyyy-aa-gg
   const results = ui?.ok ? ui.results : [];
   const scanned = new Set(results.map((r) => r.path));
   const looked = new Map(results.map((r) => [r.path, r]));

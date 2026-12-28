@@ -114,6 +114,7 @@ if (process.env.LOOKOUT_SHOW) test('göster', () => console.log(deep.report.ui.r
 test('iç içe pencerelerin en dibine kadar iner, aynı pencerede dönüp durmaz', () => {
   assert.equal(deep.code, 0, deep.out);
   assert.deepEqual(at(deep, '/siparisler', 'api_5xx'), ['Detay › İncele › Geçmiş']);
+  assert.match(deep.summary, /\/siparisler \[detay Detay › İncele › Geçmiş\]/);
   assert.equal(of(deep, '/siparisler').detailsDone, true);
   assert.ok(of(deep, '/siparisler').windows <= 6, `${of(deep, '/siparisler').windows} pencere: ${of(deep, '/siparisler').looked}`);
 });

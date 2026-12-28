@@ -48,8 +48,8 @@ export function renderSummary(d) {
   const L = [`# Lookout: ${d.project} (${d.env})`, `${stamp(d.now)} · ${headline(d)}`];
   if (d.logs) L.push(`Log aralığı: ${clock(d.since)} ile ${clock(d.now)} arası`);
   L.push(`Bulgu: ${counts(d).map(([s, n]) => `${n} ${s}`).join(', ')} · ${d.groups.filter((g) => g.status === 'yeni').length} yeni · ${d.fixed.length} çözülmüş${d.silenced.length ? ` · ${d.silenced.length} susturulmuş` : ''}`);
-  if (d.added?.length) L.push('', `## Listeye eklenen yeni ekranlar (${d.added.length})`, ...d.added.slice(0, 30).map((s) => `- ${s.path} (${s.name})`), ...(d.added.length > 30 ? [`- ve ${d.added.length - 30} ekran daha, tamamı rapor.html içinde`] : []));
   if (d.setup) L.push(setupLine(d.setup));
+  if (d.added?.length) L.push('', `## Listeye eklenen yeni ekranlar (${d.added.length})`, ...d.added.slice(0, 30).map((s) => `- ${s.path} (${s.name})`), ...(d.added.length > 30 ? [`- ve ${d.added.length - 30} ekran daha, tamamı rapor.html içinde`] : []));
   const cov = coverage(d);
   if (cov.length) L.push('', '## Bakılamayanlar ve uyarılar', ...cov.map((c) => `- ${c}`));
 
@@ -69,8 +69,9 @@ export function renderSummary(d) {
         const seen = new Set([g.title]);
         for (const i of g.items) {
           if (seen.size > (sev === 'düşük' ? 2 : 4)) break;
-          if (seen.has(i.detail)) continue;
-          seen.add(i.detail);
+          const line = i.tab ? `${i.detail} [${i.tab}]` : i.detail;
+          if (seen.has(line)) continue;
+          seen.add(line);
           L.push(`   - ${i.screen}${i.tab ? ` [${i.layer ? 'detay' : 'sekme'} ${i.tab}]` : ''}: ${i.detail}${i.el ? ` · ${i.el}` : ''}${i.evidence ? ` · ${i.evidence}` : ''}`);
         }
         const trace = g.items.find((i) => i.api?.trace)?.api;
@@ -127,6 +128,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);padding:10p
 </style></head><body><main>
 <h1>${esc(d.project)}: günlük kontrol</h1><p class="sub">${stamp(d.now)} · ${esc(d.env)} ortamı · ${esc(headline(d))}</p>
 <div class="f" role="group" aria-label="Bulguları süz"><button aria-pressed="true" data-f="">Tümü ${d.groups.length}</button><button aria-pressed="false" data-f="d:yeni">Yeni ${d.groups.filter((g) => g.status === 'yeni').length}</button><button aria-pressed="false" data-f="a:ekran">Ekran ${d.groups.filter((g) => g.area === 'ekran').length}</button><button aria-pressed="false" data-f="a:log">Log ${d.groups.filter((g) => g.area === 'log').length}</button></div>
+${d.setup ? `<p>${esc(setupLine(d.setup))}</p>` : ''}
 ${cov.length ? `<ul class="u">${cov.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
 ${d.added?.length ? `<h2>Listeye eklenen yeni ekranlar <span>${d.added.length}</span></h2><ul>${d.added.map((s) => `<li>${esc(s.name)} <code>${esc(s.path)}</code></li>`).join('')}</ul>` : ''}
 ${d.groups.length ? SEVERITIES.map(section).join('') : '<h2>Sorun bulunmadı</h2>'}
