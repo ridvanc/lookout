@@ -3,15 +3,18 @@ import { join } from 'node:path';
 import { formLogin, isLoggedIn, loadState, LoginNeeded, manualLogin, onLoginPage, restoreCookies, saveState } from './lib/auth.mjs';
 import { BrowserError, launch, sleep } from './lib/chrome.mjs';
 import { layoutChecks } from './lib/layout-checks.mjs';
-import { appLinks, findNewScreens, isSafeLink, unlisted } from './lib/new-screens.mjs';
+import { appLinks, findNewScreens, isSafeLink, parentOf, unlisted } from './lib/new-screens.mjs';
 import { openNextTab, pageChecks, runStep } from './lib/page-checks.mjs';
+import { openFirstRow, reactRoutes } from './lib/react-checks.mjs';
 import { normalizePath, Tab } from './lib/tab.mjs';
 import { mask } from './log-scan.mjs';
 
 const slug = (s) => s.replace(/^\//, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 80) || 'ana-ekran';
 const sec = (ms) => (ms / 1000).toFixed(1).replace('.', ',') + ' sn';
 const isApi = (r) => r.type === 'XHR' || r.type === 'Fetch';
-const HARD = new Set(['api_5xx', 'api_4xx', 'api_auth', 'api_failed', 'api_hang', 'body_error', 'page_exception', 'spinner', 'frozen', 'crash', 'nav_error', 'page_http']);
+// Tek sayfalık uygulama olmayan adrese de HTTP 200 döner, yalnız başlığından anlaşılır.
+const NOT_FOUND = /(sayfa|ekran|page|route).{0,20}(bulunamad|mevcut değil|not found|does not exist)|^\s*404\b|^\s*not found\s*$/i;
+const HARD = new Set(['not_found', 'api_5xx', 'api_4xx', 'api_auth', 'api_failed', 'api_hang', 'body_error', 'page_exception', 'spinner', 'frozen', 'crash', 'nav_error', 'page_http']);
 const SLOW = new Set(['slow_page', 'slow_api']);
 const RECHECK = new Set([...HARD, ...SLOW, 'empty_expected', 'empty_render']);
 
@@ -118,6 +121,7 @@ async function inspect(ctx, tab, screen, settled, res, tabName) {
   const shot = await tab.screenshot();
   const page = await tab.eval(pageChecks, [{ rowSelector: screen.rowSelector }], 15000);
   page.findings.forEach(push);
+  if (!tabName && NOT_FOUND.test(page.title)) push({ kind: 'not_found', detail: `Ekran yerine "${page.title}" çıkıyor` });
   // Bozuk ekranda her yer boş görünür; yerleşim ancak ekran sağlamsa ölçülür.
   const layout = ctx.isRecheck || found.some((f) => HARD.has(f.kind)) ? [] : (await tab.eval(layoutChecks, [], 15000)).findings
     .filter((f) => !res.findings.some((x) => x.kind === f.kind && x.detail === f.detail));
@@ -190,7 +194,7 @@ async function scanScreen(ctx, tab, screen) {
     if (!page.title && !page.hasGrid && (await tab.eval(() => document.body.innerText.trim().length < 5 && !document.querySelector('img,svg,canvas,input')))) {
       res.findings.push({ kind: 'blank_page', sig: '', detail: 'Ekran bembeyaz, hiçbir içerik yok' });
     }
-    Object.assign(res, { title: page.title, rows: page.rows, hasGrid: page.hasGrid, style: page.style, links: appLinks(cfg, page.links), rowLinks: appLinks(cfg, page.rowLinks) });
+    Object.assign(res, { title: page.title, rows: page.rows, hasGrid: page.hasGrid, style: page.style, links: appLinks(cfg, page.links), rowLinks: appLinks(cfg, page.rowLinks), routes: await readRoutes(cfg, tab) });
     if (!ctx.isRecheck) Object.assign(res, await ctx.tool.eval(thumbnail, ['data:image/jpeg;base64,' + shot.toString('base64')]));
 
     if (screen.tabs !== false) {
@@ -267,6 +271,45 @@ function sessionAlive(ctx) {
   return ctx.sessionCheck;
 }
 
+async function readRoutes(cfg, tab) {
+  const routes = await tab.eval(reactRoutes).catch(() => []);
+  return routes.flatMap((r) => appLinks(cfg, [r.path]).map((path) => ({ ...r, path })));
+}
+
+/** Bağlantı yerine satır tıklamasıyla açılan ekranın adresini, listesindeki ilk kaydı açarak öğrenir. */
+async function samplesByClick(ctx, wanted, screens, log) {
+  const out = new Map();
+  const queue = wanted.map((s) => ({ ...s, from: s.from ?? parentOf(s.path) }));
+  if (queue.length) log(`${queue.length} kayıt ekranı için listede satıra tıklanıyor`);
+  await Promise.all(Array.from({ length: Math.min(ctx.cfg.workers, queue.length) }, async () => {
+    let tab = ctx.pool.pop() ?? (await openTab(ctx));
+    while (queue.length && !ctx.aborted && Date.now() < ctx.deadline) {
+      const s = queue.shift();
+      const list = screens.find((x) => x.path === s.from);
+      const links = { all: new Set(), staticPaths: screens.map((x) => x.path) };
+      try {
+        for (const how of ['single', 'double', 'button']) {
+          await tab.goto(ctx.cfg.baseUrl + (list?.start ?? list?.sample ?? s.from));
+          await tab.settle();
+          for (const step of list?.steps ?? []) { if (step.wait) await sleep(Math.min(step.wait, 5000)); else { await tab.eval(runStep, [step]); await tab.settle(); } }
+          if (!(await tab.eval(openFirstRow, [how]))) continue;
+          await sleep(300);
+          await tab.settle();
+          const url = new URL(await tab.url());
+          links.all = new Set(appLinks(ctx.cfg, [url.pathname + url.search + (url.hash.startsWith('#/') ? url.hash : '')]));
+          const sample = resolveSample({ path: s.path }, links);
+          if (sample) { out.set(s.path, sample); break; }
+        }
+      } catch {
+        await tab.close();
+        tab = await openTab(ctx);
+      }
+    }
+    ctx.pool.push(tab);
+  }));
+  return out;
+}
+
 /** ":id" içeren ekran için gezilen sayfalardaki bağlantılardan gerçek bir örnek bulur. */
 function resolveSample(screen, links) {
   if (screen.sample) return screen.sample;
@@ -317,28 +360,37 @@ async function rescanUnfinished(ctx, queue, results, log) {
  */
 async function scanNewScreens(ctx, screens, results, log) {
   const added = [];
+  const seen = [];
   const tried = [];
+  const shells = [];
   while (!ctx.aborted && Date.now() < ctx.deadline) {
-    const fresh = findNewScreens([...results.values()], [...screens.map((s) => s.path), ...tried], ctx.cfg);
+    const fresh = findNewScreens([...results.values(), ...shells], [...screens.map((s) => s.path), ...tried], ctx.cfg);
     if (!fresh.length) break;
     log(`Listede olmayan ${fresh.length} ekran bulundu, onlara da bakılıyor`);
     tried.push(...fresh.map((s) => s.path));
-    const queue = fresh.map(({ sample, from, path }) => ({ path, name: path, ...(path.includes('/:') && { from, resolved: sample }) }));
+    const clicked = await samplesByClick(ctx, fresh.filter((s) => s.click), screens, log);
+    const queue = fresh.map((s) => ({ ...s, sample: s.sample ?? clicked.get(s.path) })).filter((s) => s.sample).map(({ sample, from, path }) => ({ path, name: path, ...(path.includes('/:') && { from, resolved: sample }) }));
     const all = [...queue];
     await drain(ctx, queue, ctx.cfg.workers, (r) => results.set(r.path, r));
     await rescanUnfinished(ctx, all, results, log);
     for (const { resolved, ...s } of all) {
       const r = results.get(s.path);
       if (!r) continue;
+      seen.push(s.path);
       const has = (...kinds) => r.findings.some((f) => kinds.includes(f.kind));
-      if (has('redirected', 'login_redirect')) results.delete(s.path);
+      // "finans/*" gibi bir yolun kendisi ekran olmayabilir; açılınca altındaki gerçek yollar öğrenilir.
+      const found = fresh.find((x) => x.path === s.path);
+      const shell = found.probe && r.routes?.some((x) => !x.probe && x.path.startsWith(s.path + '/')) && !r.routes.some((x) => !x.probe && x.path === s.path);
+      if (shell) shells.push({ links: r.links, rowLinks: r.rowLinks, routes: r.routes, path: s.path });
+      if (shell || has('redirected', 'login_redirect')) results.delete(s.path);
+      else if (has('not_found')) r.findings.find((f) => f.kind === 'not_found').detail += `, bağlantısı ${found.from} ekranında`;
       else if (!has('page_http', 'nav_error')) {
         r.name = s.name = r.title || s.path;
         added.push({ ...s, resolved });
       }
     }
   }
-  return added;
+  return { added, seen };
 }
 
 /** Tekrar bakış: sorun kalıcı mı, anlık mı? Yavaşlık tek başına ölçülür ki taramanın kendi yükü yanıltmasın. */
@@ -411,6 +463,12 @@ export async function scanUi({ cfg, screens, outDir, deadline, lastSeen = {}, al
       const resolved = resolveSample(s, links);
       resolved ? second.push({ ...s, resolved }) : unresolved.push(s.path);
     }
+    const clicked = await samplesByClick(ctx, ordered.filter((s) => unresolved.includes(s.path) && results.get(s.from ?? parentOf(s.path))?.rows > 0), screens, log);
+    for (const [path, resolved] of clicked) {
+      second.push({ ...screens.find((s) => s.path === path), resolved });
+      unresolved.splice(unresolved.indexOf(path), 1);
+      links.all.add(resolved);
+    }
     const secondAll = [...second];
     await drain(ctx, second, cfg.workers, onResult);
     await rescanUnfinished(ctx, secondAll, results, log);
@@ -418,13 +476,13 @@ export async function scanUi({ cfg, screens, outDir, deadline, lastSeen = {}, al
 
     // Yeni ekranlara listedekilerden artan süre kalır, o bittiyse de en az bir dakika.
     ctx.deadline = Math.max(begin + budget * 0.8, Date.now() + 60000);
-    const added = findNew ? await scanNewScreens(ctx, screens, results, log) : [];
+    const { added, seen } = findNew ? await scanNewScreens(ctx, screens, results, log) : { added: [], seen: [] };
     ctx.deadline = Math.max(begin + budget, Date.now() + budget * 0.2);
     if (!ctx.aborted) await recheck(ctx, [...ordered.map((s) => ({ ...s, resolved: s.sample ?? resolveSample(s, links) })), ...added], results, log);
     const last = ctx.pool[0];
     if (!ctx.aborted && last && cfg.auth.type !== 'yok' && (await isLoggedIn(cfg, last).catch(() => false))) await saveState(cfg, last);
 
-    const unknown = unlisted([...results.values()], [...screens, ...added].map((s) => s.path), cfg);
+    const unknown = unlisted([...results.values()], [...screens.map((s) => s.path), ...seen], cfg);
     const makeSheets = (list) => contactSheets(ctx.tool, list, outDir);
     return { ok: true, results: [...results.values()], added: added.map(({ resolved, ...s }) => s), unresolved, skipped, unknown, aborted: ctx.aborted ?? null, durationMs: Date.now() - begin, makeSheets, close: () => chrome.close() };
   } catch (e) {
@@ -463,6 +521,7 @@ export async function discover({ cfg, max = 400, minutes = 5, log }) {
   const end = Date.now() + minutes * 60000;
   const seen = new Map();
   const queue = [];
+  const records = new Set();
   const enqueue = (link) => {
     const key = normalizePath(link.split('?')[0]).replace(/\/$/, '') || '/';
     if (seen.has(key) || seen.size >= max || !isSafeLink(link)) return;
@@ -478,6 +537,11 @@ export async function discover({ cfg, max = 400, minutes = 5, log }) {
     delete s.error;
     Object.assign(s, { name: page.title, rows: page.rows, tabs: await t.eval(() => [...document.querySelectorAll('[role=tab]')].map((x) => x.innerText.trim()).filter(Boolean)) });
     appLinks(cfg, page.links).forEach(enqueue);
+    // Kayıt ekranının örneği yoksa gezilmez, setup yolu bilsin diye listeye yazılır.
+    for (const r of await readRoutes(cfg, t)) {
+      if (!r.path.includes('/:')) enqueue(r.path);
+      else if (!seen.has(normalizePath(r.path.replace(/:\w+/g, '0')))) records.add(r.path);
+    }
   };
   try {
     // Kapalı alt menüler ilk sayfada açılır; bağlantılar ancak o zaman sayfaya eklenir.
@@ -513,6 +577,7 @@ export async function discover({ cfg, max = 400, minutes = 5, log }) {
       }
       await t.close();
     }));
+    for (const path of records) if (!seen.has(normalizePath(path.replace(/:\w+/g, '0')))) seen.set(path, { path, from: parentOf(path) });
     return { screens: [...seen.values()].sort((a, b) => a.path.localeCompare(b.path)), left: queue.length };
   } finally {
     await chrome.close();

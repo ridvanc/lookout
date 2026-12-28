@@ -38,6 +38,7 @@ En önemli adım bu: listede olmayan ekrana kimse bakmaz.
    node "${CLAUDE_PLUGIN_ROOT}/scripts/run.mjs" --discover
    ```
    Sonuç `.lookout/cikti/kesif.json` dosyasına yazılır. Bu adım için `ayar.json` yeterli.
+   React Router kullanan projede keşif, menüde olmayan ekranları da bulur. `useRoutes` ile yazılmış rotaları göremez, onları koddan oku.
 3. İkisini birleştirip `.lookout/ekranlar.json` yaz. Yalnız kodda olan menüsüz ekrandır, ekle. Yalnız keşifte olan kodda gözden kaçmıştır, ekle.
 
 Her ekran için düşün:
@@ -67,4 +68,17 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/run.mjs" --only /siparisler,/denetim-kayitla
 
 ## 5. Bitir
 
-Kullanıcıya özetle: kaç ekran, hangi log kaynakları, ne kadar sürdü, neye bakılamıyor. `.lookout/ayar.json`, `.lookout/ekranlar.json` ve `.lookout/.gitignore` depoya girecek; commit için onay al.
+Ekipteki herkes aynı kontrolü çalıştırabilsin diye plugin'i projeye tanıt. `.claude/settings.json` dosyasına şunları ekle, içindeki diğer ayarları koru:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "lookout": { "source": { "source": "github", "repo": "ridvanc/lookout" }, "autoUpdate": true }
+  },
+  "enabledPlugins": { "lookout@lookout": true }
+}
+```
+
+Projeyi açan geliştiriciye Claude Code plugin'i kurmayı kendisi önerir.
+
+Kullanıcıya özetle: kaç ekran, hangi log kaynakları, ne kadar sürdü, neye bakılamıyor, diğer geliştiricilerin kendi bilgisayarında ne tanımlaması gerekiyor (test kullanıcısının ortam değişkenleri, farklıysa `ayar.yerel.json`). `.lookout/ayar.json`, `.lookout/ekranlar.json`, `.lookout/.gitignore` ve `.claude/settings.json` depoya girecek; commit için onay al.

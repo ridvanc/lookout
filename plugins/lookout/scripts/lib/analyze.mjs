@@ -10,6 +10,7 @@ const KINDS = {
   blank_page: ['yüksek', 'Ekran bembeyaz açılıyor', 3],
   page_http: ['yüksek', null, 5],
   nav_error: ['yüksek', 'Ekran açılmıyor', 5],
+  not_found: ['orta', 'Bağlantı "Sayfa bulunamadı" ekranına çıkıyor'],
   api_5xx: ['yüksek', null, 5],
   api_failed: ['yüksek', null, 5],
   api_hang: ['yüksek', null, 5],
@@ -57,7 +58,7 @@ const KINDS = {
 };
 const STYLE_NAMES = { baslik: 'Sayfa başlığı', birincil_dugme: 'Ana düğme', tablo_basligi: 'Tablo başlığı', tablo_hucresi: 'Tablo yazısı', tarih_bicimi: 'Tarih biçimi' };
 // Ekran zaten bozuksa boşluk/yavaşlık karşılaştırması anlamsız olur.
-const HARD = new Set(['crash', 'frozen', 'blank_page', 'page_http', 'nav_error', 'api_5xx', 'api_failed', 'api_hang', 'body_error', 'page_exception', 'spinner']);
+const HARD = new Set(['not_found', 'crash', 'frozen', 'blank_page', 'page_http', 'nav_error', 'api_5xx', 'api_failed', 'api_hang', 'body_error', 'page_exception', 'spinner']);
 
 const raise = (sev) => SEVERITIES[Math.max(0, SEVERITIES.indexOf(sev) - 1)];
 const median = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];

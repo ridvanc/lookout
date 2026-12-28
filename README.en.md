@@ -32,16 +32,23 @@ Node 22 or later, and Chrome or Edge. No other packages are installed.
 
 ## Installation
 
-Each developer runs this once:
+**1. First person on the project.** Opens Claude Code in the project folder and types, in order:
 
 ```
 /plugin marketplace add ridvanc/lookout
 /plugin install lookout@lookout
+/lookout:setup
 ```
 
-One person runs `/lookout:setup` in the project. The screen list and settings are written to the `.lookout/` folder and committed, so everyone uses the same list. The daily scan finds screens added later, checks them and adds them to the list.
+`/lookout:setup` finds the screens, the login method and the logs, writes them to the `.lookout/` folder and runs the first scan. It also adds the setting that offers the plugin to the team to `.claude/settings.json`. Both are committed.
 
-To have the plugin offered to the whole team, add this to the project's `.claude/settings.json`:
+**2. Other developers.** Pull the repository and open the project in Claude Code, accept the offer to install the plugin, then type `/lookout:check`. If no offer appears, type the first two commands above. They do not run setup again. If a test user is configured, each developer defines the environment variables named in `ayar.json` for its name and password. If the backend repository is in a different folder, they write its path to `.lookout/ayar.yerel.json`, which is not committed.
+
+**3. Other projects.** The plugin is installed once per computer. In each project, only `/lookout:setup` is needed.
+
+The daily scan finds screens added later, checks them and adds them to the list. In projects that use React Router it also finds screens that are not in the menu.
+
+The team setting added by setup:
 
 ```json
 {
@@ -59,7 +66,7 @@ To have the plugin offered to the whole team, add this to the project's `.claude
 
 ## Safety
 
-- The scan opens screens and tabs. It does not press buttons such as save, delete or approve. PUT, PATCH and DELETE requests are blocked before they leave the browser. POST is not blocked, because many systems use it for searching.
+- The scan opens screens and tabs. If it cannot learn the address of a detail screen from a link, it clicks the first row of the list. It does not press buttons such as save, delete or approve. PUT, PATCH and DELETE requests are blocked before they leave the browser. POST is not blocked, because many systems use it for searching.
 - Passwords are never written to a file. The session is kept under `~/.lookout/`, readable only by the user.
 - Passwords, tokens, national ID numbers, IBANs, card numbers, phone numbers and e-mail addresses are masked in log samples. Screenshots are not masked.
 - Log commands are run from `.lookout/ayar.json`. Review changes to that file as you would review code.

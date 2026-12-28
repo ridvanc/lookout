@@ -45,9 +45,10 @@ export function layoutChecks() {
   };
   const nameOf = (el) => {
     const own = el.matches(INPUT) ? el : el.querySelector(INPUT) ?? el;
-    const label = own.labels?.[0] ?? own.closest('label');
+    const label = own.labels?.[0] ?? own.closest('label') ?? own.closest('.ant-form-item,.MuiFormControl-root,.form-group,.form-item')?.querySelector('label');
+    const id = /^(_r_|:r|«r|rc_|rc-|react-|mui-|radix-)/.test(own.id) ? '' : own.id; // React'in ürettiği kimlik her açılışta değişir
     const firstText = label && [...label.childNodes].map((n) => n.textContent.trim()).find(Boolean);
-    return (firstText || own.getAttribute('aria-label') || own.placeholder || own.name || own.id || 'adsız alan').replace(/[\s:*]+$/, '').slice(0, 40);
+    return (firstText || own.getAttribute('aria-label') || own.placeholder || own.name || id || 'adsız alan').replace(/[\s:*]+$/, '').slice(0, 40);
   };
   const fields = [];
   const taken = new Set();

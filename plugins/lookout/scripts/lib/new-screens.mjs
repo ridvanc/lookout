@@ -30,8 +30,15 @@ function filter(known, cfg) {
 /** Görülüp listeye girmeyen adresler. */
 export function unlisted(results, known, cfg) {
   const wanted = filter(known, cfg);
-  return [...new Set(results.flatMap((r) => r.links ?? []).filter((l) => wanted(l, keyOf(l))).map(keyOf))];
+  const links = results.flatMap((r) => [...(r.links ?? []), ...(r.routes ?? []).filter((x) => !x.probe).map((x) => x.path)]);
+  return [...new Set(links.filter((l) => wanted(l, routeKey(l))).map(keyOf))];
 }
+
+const routeKey = (path) => keyOf(path.replace(/:\w+/g, '0'));
+const matcher = (path) => new RegExp('^' + path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/:\w+/g, '[^/]+') + '/?$');
+
+/** "/siparisler/:id/kalemler" ekranının kaydı "/siparisler" listesinden açılır. */
+export const parentOf = (path) => path.split(/\/:\w+/)[0] || '/';
 
 /**
  * `results`: gezilen ekranlar (`links`, tablo satırındakiler `rowLinks`). `known`: listedeki ve bugün denenmiş yollar.
@@ -40,10 +47,21 @@ export function unlisted(results, known, cfg) {
 export function findNewScreens(results, known, cfg) {
   const wanted = filter(known, cfg);
   const out = new Map();
+  // React Router'dan okunan yollar kesindir: hangi bağlantının kayıt, hangisinin ekran olduğunu tahmine bırakmaz.
+  const routes = [...new Map(results.flatMap((r) => (r.routes ?? []).map((x) => [x.path, { ...x, from: r.path }]))).values()].filter((x) => wanted(x.path, routeKey(x.path)));
+  const fixed = new Set(results.flatMap((r) => (r.routes ?? []).map((x) => x.path)).filter((p) => !p.includes('/:')));
+  const records = routes.filter((x) => x.path.includes('/:')).sort((a, b) => a.path.split('/:').length - b.path.split('/:').length).map((x) => ({ ...x, re: matcher(x.path) }));
+  const recordOf = (link, key) => !fixed.has(key) && records.find((x) => x.re.test(link.split('?')[0]));
   const add = (key, link, from) => out.has(key) || !wanted(link, key) || out.set(key, { path: key, sample: link, from });
+  for (const r of results) for (const link of [...(r.rowLinks ?? []), ...(r.links ?? [])]) {
+    const hit = wanted(link, keyOf(link)) && recordOf(link, keyOf(link));
+    if (hit && !out.has(hit.path)) out.set(hit.path, { path: hit.path, sample: link, from: r.path });
+  }
+  for (const x of routes) if (!x.path.includes('/:') && !out.has(x.path)) out.set(x.path, { path: x.path, sample: x.path, from: x.from, ...(x.probe && { probe: true }) });
+
   for (const r of results) {
     const rows = new Set(r.rowLinks ?? []);
-    const groups = Map.groupBy([...rows].map((link) => ({ link, key: keyOf(link) })).filter((x) => wanted(x.link, x.key)), (x) => `${parts(x.key).length}|${parts(x.key)[0]}`);
+    const groups = Map.groupBy([...rows].map((link) => ({ link, key: keyOf(link) })).filter((x) => wanted(x.link, x.key) && !recordOf(x.link, x.key)), (x) => `${parts(x.key).length}|${parts(x.key)[0]}`);
     for (const items of groups.values()) {
       const cols = parts(items[0].key).map((_, i) => new Set(items.map((x) => parts(x.key)[i])));
       const single = new Set(items.map((x) => x.key)).size === 1 && items[0].key.includes(':id');
@@ -57,8 +75,13 @@ export function findNewScreens(results, known, cfg) {
     const rows = new Set(r.rowLinks ?? []);
     for (const link of r.links ?? []) {
       const key = keyOf(link);
-      if (!rows.has(link) && wanted(link, key)) add(key, link, r.path);
+      if (!rows.has(link) && wanted(link, key) && !recordOf(link, key)) add(key, link, r.path);
     }
+  }
+  // Bağlantısı hiç görülmeyen kayıt ekranı: listesinde satıra tıklanarak açılır. Önce bağlantılar tükensin.
+  if (!out.size) for (const x of records) {
+    const from = parentOf(x.path);
+    if (results.some((r) => r.path === from && r.rows > 0)) out.set(x.path, { path: x.path, from, click: true });
   }
   return [...out.values()];
 }

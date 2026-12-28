@@ -31,7 +31,7 @@
   "logs": [
     { "name": "api", "type": "command", "command": "kubectl logs deploy/siparis-api -n test --since={since}", "repo": "../siparis-api" }
   ],
-  "routeFiles": ["src/app/**/*routes.ts"]
+  "routeFiles": ["src/**/*{routes,router,Routes,Router,App}.{ts,tsx,js,jsx}"]
 }
 ```
 

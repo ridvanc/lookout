@@ -19,7 +19,8 @@ export function busyIndicator(extraSelector) {
   const guess = /(^|[-_ ])(spinner|skeleton|loader|loading|yukleniyor)([-_ ]|$)/i;
   for (const el of document.querySelectorAll('[class*=spinner i],[class*=skeleton i],[class*=loader i],[class*=loading i],[class*=yukleniyor i]')) {
     if (el === document.body || el === document.documentElement || typeof el.className !== 'string') continue;
-    if (guess.test(el.className) && el.textContent.trim().length < 40 && visible(el)) return label(el);
+    // İçinde tablo ya da alan varsa gösterge değil, onu saran kutudur (ant-spin-nested-loading her tabloda durur).
+    if (guess.test(el.className) && !/nested-loading/.test(el.className) && el.textContent.trim().length < 40 && !el.querySelector('table,[role=grid],[role=table],form,input') && visible(el)) return label(el);
   }
   return null;
 }
@@ -79,7 +80,9 @@ export async function pageChecks(o) {
   };
 
   // --- Tablolar ---
-  const CELL = 'td,th,[role=gridcell],[role=cell],[role=rowheader]';
+  // Ant Design'ın sanal tablosu satırları rol yazmadan div olarak çizer.
+  const ROW = 'tr,[role=row],.ant-table-tbody-virtual .ant-table-row';
+  const CELL = 'td,th,[role=gridcell],[role=cell],[role=rowheader],.ant-table-tbody-virtual .ant-table-cell';
   const isHeaderCell = (c) => c.matches('thead *') || !c.closest('tr,[role=row]')?.querySelector('td,[role=gridcell],[role=cell]');
   const headerRoot = (c) => {
     const thead = c.closest('thead');
@@ -112,7 +115,7 @@ export async function pageChecks(o) {
     return parts.flatMap((p) => [...p.children].flatMap((c) => (c.matches(CELL) ? [c] : [...c.querySelectorAll(':scope > [role=gridcell], :scope > [role=cell]')]))).filter(visible).sort(byLeft);
   };
   const bodyRowsIn = (scope) =>
-    [...scope.querySelectorAll('tr,[role=row]')].filter(
+    [...scope.querySelectorAll(ROW)].filter(
       (r) => visible(r) && ![...roots].some((h) => h.contains(r) || r.contains(h)) && !r.closest('tfoot') && r.querySelector(CELL),
     );
 

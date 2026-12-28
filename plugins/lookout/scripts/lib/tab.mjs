@@ -126,7 +126,10 @@ export class Tab {
         break;
       }
       case 'Runtime.consoleAPICalled':
-        if (p.type === 'error') this.errors.push({ kind: 'console_error', text: p.args.map((a) => a.description ?? a.value ?? a.type).join(' ').split('\n')[0].slice(0, 300) });
+        // React'te hata sınırı çökmeyi yakalar, geriye yalnız konsola yazılan hata nesnesi kalır; ekranın o parçası yine de boştur.
+        const caught = p.type === 'error' && p.args.find((a) => a.subtype === 'error' && /^(TypeError|ReferenceError|RangeError)$/.test(a.className) && !/fetch|network|load failed/i.test(a.description ?? ''));
+        if (caught) this.errors.push({ kind: 'page_exception', text: caught.description.split('\n')[0].slice(0, 300) });
+        else if (p.type === 'error') this.errors.push({ kind: 'console_error', text: p.args.map((a) => a.description ?? a.value ?? a.type).join(' ').split('\n')[0].slice(0, 300) });
         break;
       case 'Log.entryAdded':
         if (p.entry.level === 'error' && p.entry.source !== 'network') this.errors.push({ kind: 'console_error', text: p.entry.text.slice(0, 300) });

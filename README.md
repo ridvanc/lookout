@@ -12,7 +12,7 @@ Sorunu kullanıcı arayıp söylemeden önce bulmak için bir Claude Code plugin
 
 **Görünüm:** kaydırınca kayan, kaybolan ya da üstü örtülen tablo başlığı, kolonla hizasız başlık, yatay taşma, kesik ya da okunmayan yazı, tıklanamayan düğme, `undefined` ve `Invalid Date` gibi ham değerler, çevrilmemiş metin.
 
-**Veri:** boş gelen denetim kaydı, API kayıt döndürdüğü hâlde boş kalan tablo, dün dolu bugün boş ekran.
+**Veri:** boş gelen denetim kaydı, API kayıt döndürdüğü hâlde boş kalan tablo, dün dolu bugün boş ekran, çöken ekran, "Sayfa bulunamadı"ya çıkan bağlantı.
 
 **Hız:** yavaş ekran, yavaş ya da yanıt vermeyen API, kaybolmayan yükleniyor göstergesi, aynı isteğin tekrar tekrar atılması.
 
@@ -30,16 +30,23 @@ Node 22 ya da üstü ve Chrome ya da Edge. Başka paket kurulmaz.
 
 ## Kurulum
 
-Her geliştirici bir kez:
+**1. Projede ilk kişi.** Claude Code'u projenin klasöründe açar ve sırayla yazar:
 
 ```
 /plugin marketplace add ridvanc/lookout
 /plugin install lookout@lookout
+/lookout:setup
 ```
 
-Projede bir kişi `/lookout:setup` çalıştırır. Ekran listesi ve ayarlar `.lookout/` klasörüne yazılır, depoya girer ve herkes aynı listeyi kullanır. Sonradan gelen ekranları günlük tarama kendisi bulur, bakar ve listeye ekler.
+`/lookout:setup` ekranları, giriş yöntemini ve logları bulur, `.lookout/` klasörüne yazar, ilk taramayı yapar. Plugin'i ekibe tanıtan ayarı da `.claude/settings.json` dosyasına ekler. İkisi de depoya girer.
 
-Ekibin plugin'i kendiliğinden tanıması için projenin `.claude/settings.json` dosyasına ekleyin:
+**2. Diğer geliştiriciler.** Depoyu güncelleyip projeyi Claude Code'da açar. Plugin'i kurma önerisini kabul eder, `/lookout:check` yazar. Öneri çıkmazsa yukarıdaki ilk iki komutu yazar. Setup'ı tekrar çalıştırmaz. Test kullanıcısı ayarlandıysa adı ve şifresi için `ayar.json` içinde adı geçen ortam değişkenlerini kendi bilgisayarında tanımlar. Backend deposu başka klasördeyse yolunu `.lookout/ayar.yerel.json` dosyasına yazar, bu dosya depoya girmez.
+
+**3. Başka projeler.** Plugin bilgisayara bir kez kurulur. Her projede yalnız `/lookout:setup` çalıştırılır.
+
+Sonradan gelen ekranları günlük tarama kendisi bulur, bakar ve listeye ekler. React Router kullanan projede menüde olmayan ekranları da bulur.
+
+Setup'ın eklediği ekip ayarı şudur:
 
 ```json
 {
@@ -57,7 +64,7 @@ Ekibin plugin'i kendiliğinden tanıması için projenin `.claude/settings.json`
 
 ## Güvenlik
 
-- Tarama ekranlarda gezer, sekmeleri açar. Kaydet, sil, onayla gibi düğmelere basmaz. PUT, PATCH ve DELETE istekleri tarayıcıdan çıkmadan engellenir. POST engellenmez, çünkü birçok sistem aramayı POST ile yapar.
+- Tarama ekranlarda gezer, sekmeleri açar. Detay ekranının adresini bağlantıdan öğrenemezse listedeki ilk satıra tıklar. Kaydet, sil, onayla gibi düğmelere basmaz. PUT, PATCH ve DELETE istekleri tarayıcıdan çıkmadan engellenir. POST engellenmez, çünkü birçok sistem aramayı POST ile yapar.
 - Şifre hiçbir dosyaya yazılmaz. Oturum `~/.lookout/` altında, yalnız kullanıcının okuyabileceği izinle durur.
 - Log örneklerinde şifre, token, TCKN, IBAN, kart, telefon ve e-posta maskelenir. Ekran görüntüleri maskelenmez.
 - Log komutları `.lookout/ayar.json` içinden çalışır. Bu dosyadaki değişikliği kod gibi inceleyin.
