@@ -148,6 +148,9 @@ export class Tab {
         if (p.type !== 'beforeunload') this.dialogs.push(p.message.slice(0, 200));
         this.send('Page.handleJavaScriptDialog', { accept: p.type === 'beforeunload' }).catch(() => {});
         break;
+      case 'Page.downloadWillBegin':
+        this.downloaded = true;
+        break;
       case 'Inspector.targetCrashed':
         this.crashed = true;
         break;

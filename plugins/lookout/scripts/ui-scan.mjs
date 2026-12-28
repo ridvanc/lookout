@@ -2,6 +2,8 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { formLogin, isLoggedIn, loadState, LoginNeeded, manualLogin, onLoginPage, restoreCookies, saveState } from './lib/auth.mjs';
 import { BrowserError, launch, sleep } from './lib/chrome.mjs';
+import { detailStep } from './lib/detail-checks.mjs';
+import { listDetails, walkDetails } from './lib/details.mjs';
 import { layoutChecks } from './lib/layout-checks.mjs';
 import { appLinks, findNewScreens, isSafeLink, parentOf, unlisted } from './lib/new-screens.mjs';
 import { openNextTab, pageChecks, runStep } from './lib/page-checks.mjs';
@@ -100,11 +102,12 @@ function errorFindings(cfg, tab, hasApiError) {
   });
 }
 
-/** Açık ekranı (ya da sekmeyi) inceler. */
-async function inspect(ctx, tab, screen, settled, res, tabName) {
+/** Açık ekranı, sekmeyi ya da detay penceresini (`layer`: kaçıncı pencere) inceler. */
+async function inspect(ctx, tab, screen, settled, res, tabName, layer) {
   const { cfg } = ctx;
   const found = [];
-  const push = (f) => found.push({ sig: '', ...f, ...(tabName && { tab: tabName }) });
+  const push = (f) => found.push({ sig: '', ...f, ...(tabName && { tab: tabName }), ...(layer && { layer: true, at: tabName }) });
+  const what = layer ? 'Detay' : 'Ekran';
 
   const { out, lists } = await networkFindings(cfg, tab);
   out.forEach(push);
@@ -114,13 +117,13 @@ async function inspect(ctx, tab, screen, settled, res, tabName) {
     if (settled.busy) push({ kind: 'spinner', detail: `Yükleniyor göstergesi hiç kaybolmuyor (${settled.busy})` });
   }
   errorFindings(cfg, tab, found.some((f) => HARD.has(f.kind))).forEach(push);
-  for (const d of tab.dialogs.splice(0)) push({ kind: 'dialog', detail: `Açılışta uyarı kutusu çıkıyor: "${mask(d)}"` });
-  for (const b of tab.blocked.splice(0)) push({ kind: 'write_on_load', detail: `Ekran açılırken veri değiştiren istek atıyor: ${b.method} ${b.url} (engellendi)`, sig: `${b.method} ${b.url}` });
+  for (const d of tab.dialogs.splice(0)) push({ kind: 'dialog', detail: `${layer ? 'Detay açılırken' : 'Açılışta'} uyarı kutusu çıkıyor: "${mask(d)}"` });
+  for (const b of tab.blocked.splice(0)) push({ kind: 'write_on_load', detail: `${what} açılırken veri değiştiren istek atıyor: ${b.method} ${b.url} (engellendi)`, sig: `${b.method} ${b.url}` });
 
-  const name = slug(screen.path) + (tabName ? '--' + slug(tabName) : '');
+  const name = slug(screen.path) + (layer ? `--detay-${layer}-${slug(tabName).slice(0, 40)}` : tabName ? '--' + slug(tabName) : '');
   const shot = await tab.screenshot();
   const page = await tab.eval(pageChecks, [{ rowSelector: screen.rowSelector }], 15000);
-  page.findings.forEach(push);
+  page.findings.filter((f) => !layer || !res.findings.some((x) => x.kind === f.kind && (x.detail === f.detail || (f.el && x.el === f.el)))).forEach(push);
   if (!tabName && NOT_FOUND.test(page.title)) push({ kind: 'not_found', detail: `Ekran yerine "${page.title}" çıkıyor` });
   // Bozuk ekranda her yer boş görünür; yerleşim ancak ekran sağlamsa ölçülür.
   const layout = ctx.isRecheck || found.some((f) => HARD.has(f.kind)) ? [] : (await tab.eval(layoutChecks, [], 15000)).findings
@@ -137,7 +140,7 @@ async function inspect(ctx, tab, screen, settled, res, tabName) {
 
   const layoutOnly = !page.findings.some((f) => f.el);
   const visual = !layoutOnly || layout.length > 0;
-  if (!tabName || visual) {
+  if (!tabName || layer || visual) {
     res.shots.push(name + '.jpg');
     writeFileSync(join(ctx.outDir, 'ekran', name + '.jpg'), shot);
   }
@@ -158,28 +161,39 @@ async function inspect(ctx, tab, screen, settled, res, tabName) {
   return { page, shot };
 }
 
+const addLinks = (cfg, res, page) => {
+  res.links = [...new Set([...res.links, ...appLinks(cfg, page.links)])];
+  res.rowLinks = [...new Set([...(res.rowLinks ?? []), ...appLinks(cfg, page.rowLinks)])];
+};
+const targetOf = (screen) => screen.start ?? screen.resolved ?? screen.path;
+
+/** Ekranı açar, ayardaki adımları uygular. */
+async function openScreen(ctx, tab, screen, res) {
+  await tab.goto(ctx.cfg.baseUrl + targetOf(screen));
+  let settled = await tab.settle();
+  const loadMs = settled.endedAt - tab.navStart;
+  const unfinished = !settled.ok && settled.unfinished;
+  if (ctx.cfg.auth.type !== 'yok' && (await onLoginPage(ctx.cfg, tab))) throw Object.assign(new Error('Giriş sayfası açıldı'), { code: 'LOGIN' });
+  for (const step of screen.steps ?? []) {
+    if (step.wait) await sleep(Math.min(step.wait, 5000));
+    if (step.click || step.dblclick) {
+      const problem = await tab.eval(runStep, [step]);
+      if (problem) res?.findings.push({ kind: 'step_failed', sig: '', detail: `Ayardaki adım çalışmadı: ${problem}` });
+      tab.lastActivity = Date.now();
+      settled = await tab.settle();
+    }
+  }
+  return { settled, loadMs, unfinished };
+}
+
 async function scanScreen(ctx, tab, screen) {
   const { cfg } = ctx;
   const started = Date.now();
   const res = { path: screen.path, name: screen.name, priority: !!screen.priority, findings: [], shots: [], tabs: [], links: [] };
-  const target = screen.start ?? screen.resolved ?? screen.path;
+  const target = targetOf(screen);
   try {
-    await tab.goto(cfg.baseUrl + target);
-    let settled = await tab.settle();
-    res.loadMs = settled.endedAt - tab.navStart;
-    const unfinished = !settled.ok && settled.unfinished;
-    if (cfg.auth.type !== 'yok' && (await onLoginPage(cfg, tab))) return { ...res, loggedOut: true };
-
-    for (const step of screen.steps ?? []) {
-      if (step.wait) await sleep(Math.min(step.wait, 5000));
-      if (step.click || step.dblclick) {
-        const problem = await tab.eval(runStep, [step]);
-        if (problem) res.findings.push({ kind: 'step_failed', sig: '', detail: `Ayardaki adım çalışmadı: ${problem}` });
-        tab.lastActivity = Date.now();
-        settled = await tab.settle();
-      }
-    }
-
+    const { settled, loadMs, unfinished } = await openScreen(ctx, tab, screen, res);
+    res.loadMs = loadMs;
     res.url = await tab.url();
     const wanted = normalizePath(cfg.baseUrl + target).replace(/\/$/, '');
     const landed = normalizePath(res.url).replace(/\/$/, '');
@@ -197,21 +211,26 @@ async function scanScreen(ctx, tab, screen) {
     Object.assign(res, { title: page.title, rows: page.rows, hasGrid: page.hasGrid, style: page.style, links: appLinks(cfg, page.links), rowLinks: appLinks(cfg, page.rowLinks), routes: await readRoutes(cfg, tab) });
     if (!ctx.isRecheck) Object.assign(res, await ctx.tool.eval(thumbnail, ['data:image/jpeg;base64,' + shot.toString('base64')]));
 
+    const wantDetails = !ctx.isRecheck && screen.details !== false;
+    if (wantDetails) res.todo = await listDetails(tab, cfg, 0);
     if (screen.tabs !== false) {
       const seen = [];
       while (seen.length < 40 && res.tabs.length < cfg.maxTabs && Date.now() - started < 45000) {
         tab.requests = new Map();
         tab.errors = [];
+        if (wantDetails) await tab.eval(detailStep, [{ do: 'mark' }]);
         const next = await tab.eval(openNextTab, [seen]);
         seen.push(...next.opened);
         if (!next.tab) break;
         seen.push(next.tab);
         res.tabs.push(next.tab);
         tab.lastActivity = Date.now();
-        await inspect(ctx, tab, screen, await tab.settle(), res, next.tab);
+        addLinks(cfg, res, (await inspect(ctx, tab, screen, await tab.settle(), res, next.tab)).page);
+        if (wantDetails) res.todo.push(...(await listDetails(tab, cfg, 1, [{ type: 'base-tab', key: next.tab, label: next.tab, before: res.tabs.slice(0, -1) }])));
       }
     }
   } catch (e) {
+    if (e.code === 'LOGIN') return { ...res, loggedOut: true };
     const kind = e.code === 'CDP_TIMEOUT' ? 'frozen' : e.code === 'CRASH' ? 'crash' : e.code === 'NAV' ? 'nav_error' : 'scan_error';
     const detail = { frozen: 'Ekran dondu, tarayıcıya yanıt vermiyor', crash: 'Ekran sekmeyi çökertti', nav_error: `Ekran açılmadı: ${e.message}`, scan_error: `Ekran incelenemedi: ${e.message.slice(0, 200)}` }[kind];
     res.findings.push({ kind, sig: '', detail });
@@ -358,11 +377,7 @@ async function rescanUnfinished(ctx, queue, results, log) {
  * Listede olmayıp bağlantısı görülen ekranları da gezer. Yeni ekranda başka yeniler çıkabilir, bitene kadar sürer.
  * Açılanlar listeye eklenir. Ölü bağlantı bulgu olarak kalır; başka ekrana yönlendiren adres ekran sayılmaz.
  */
-async function scanNewScreens(ctx, screens, results, log) {
-  const added = [];
-  const seen = [];
-  const tried = [];
-  const shells = [];
+async function scanNewScreens(ctx, screens, results, { added, seen, tried, shells }, log) {
   while (!ctx.aborted && Date.now() < ctx.deadline) {
     const fresh = findNewScreens([...results.values(), ...shells], [...screens.map((s) => s.path), ...tried], ctx.cfg);
     if (!fresh.length) break;
@@ -390,7 +405,40 @@ async function scanNewScreens(ctx, screens, results, log) {
       }
     }
   }
-  return { added, seen };
+}
+
+/** Ekranların detaylarına sonuna kadar iner. `perScreen`: bir ekran bütün süreyi yemesin diye üst sınır (ms). */
+async function drillDetails(ctx, queue, results, history, perScreen, log) {
+  if (!queue.length) return;
+  log(`${queue.length} ekranın detaylarına iniliyor`);
+  let count = 0;
+  await Promise.all(Array.from({ length: Math.min(ctx.cfg.workers, queue.length) }, async () => {
+    const holder = { tab: ctx.pool.pop() ?? (await openTab(ctx)) };
+    while (queue.length && !ctx.aborted && Date.now() < ctx.deadline) {
+      const screen = queue.shift();
+      const res = results.get(screen.path);
+      const end = Date.now() + perScreen;
+      const tools = {
+        openScreen: (tab) => openScreen(ctx, tab, screen),
+        newTab: () => openTab(ctx),
+        inspect: async (tab, settled, label) => {
+          const out = await inspect(ctx, tab, screen, settled, res, label, res.shots.length + 1);
+          addLinks(ctx.cfg, res, out.page);
+          (res.details ??= []).push({ name: label, ...(await ctx.tool.eval(thumbnail, ['data:image/jpeg;base64,' + out.shot.toString('base64')])) });
+          return out;
+        },
+      };
+      try {
+        await walkDetails({ cfg: ctx.cfg, holder, res, from: history[screen.path]?.detailFrom ?? 0, until: () => Math.min(end, ctx.deadline), tools });
+      } catch (e) {
+        if (ctx.chrome.cdp.closed) { ctx.aborted = 'Tarayıcı beklenmedik şekilde kapandı'; break; }
+        if (e.code !== 'LOGIN') throw e;
+        if (!(await sessionAlive(ctx))) { ctx.aborted = 'Oturum tarama sırasında düştü'; break; }
+      }
+      if (++count % 25 === 0) log(`${count} ekranın detayı bitti`);
+    }
+    ctx.pool.push(holder.tab);
+  }));
 }
 
 /** Tekrar bakış: sorun kalıcı mı, anlık mı? Yavaşlık tek başına ölçülür ki taramanın kendi yükü yanıltmasın. */
@@ -420,7 +468,12 @@ async function recheck(ctx, screens, results, log) {
   }
 }
 
-export async function scanUi({ cfg, screens, outDir, deadline, lastSeen = {}, allowLogin = true, tallShots = false, findNew = true, log }) {
+/**
+ * `history`: durum.json içindeki ekran geçmişi. `known`: listenin tamamı; `screens` onun bir parçası olabilir.
+ * `details`: detaylara ayrılan süre (`minutes`), ilk kez inilecek ekran sayısı (`limit`), ekran başına süre (`perScreen`),
+ * daha önce inilenlere yine bakılsın mı (`revisit`), detayında açık bulgu olan ekranlar (`worried`).
+ */
+export async function scanUi({ cfg, screens, outDir, deadline, known = screens, history = {}, details = { minutes: 0 }, allowLogin = true, tallShots = false, findNew = true, log }) {
   const t0 = Date.now();
   let session;
   try {
@@ -448,7 +501,7 @@ export async function scanUi({ cfg, screens, outDir, deadline, lastSeen = {}, al
     if (results.size % 25 === 0) log(`${results.size}/${screens.length} ekran tarandı`);
   };
   try {
-    const rank = (s) => (s.priority ? 0 : 1e15) + (Date.parse(lastSeen[s.path] ?? 0) || 0);
+    const rank = (s) => (s.priority ? 0 : 1e15) + (Date.parse(history[s.path]?.scannedAt ?? 0) || 0);
     const ordered = [...screens].sort((a, b) => rank(a) - rank(b));
     const needsSample = (s) => /\/:\w/.test(s.path) && !s.start && !s.sample;
     const first = ordered.filter((s) => !needsSample(s)).map((s) => ({ ...s, resolved: s.sample }));
@@ -476,14 +529,41 @@ export async function scanUi({ cfg, screens, outDir, deadline, lastSeen = {}, al
 
     // Yeni ekranlara listedekilerden artan süre kalır, o bittiyse de en az bir dakika.
     ctx.deadline = Math.max(begin + budget * 0.8, Date.now() + 60000);
-    const { added, seen } = findNew ? await scanNewScreens(ctx, screens, results, log) : { added: [], seen: [] };
+    const fresh = { added: [], seen: [], tried: [], shells: [] };
+    if (findNew) await scanNewScreens(ctx, known, results, fresh, log);
+
+    // Önce detayına hiç inilmemiş ve dün detayında sorun çıkmış ekranlar, sonra en uzun süredir inilmeyenler.
+    const detailEnd = Date.now() + details.minutes * 60000;
+    let room = details.limit ?? Infinity;
+    const worry = (p) => details.worried?.has(p);
+    const when = (p) => (worry(p) ? 1 : Date.parse(history[p]?.detailAt ?? 0) || 0);
+    let batch = [...firstAll, ...secondAll, ...fresh.added];
+    while (details.minutes > 0 && batch.length && !ctx.aborted) {
+      const n = fresh.added.length;
+      const queue = [];
+      for (const s of batch) {
+        const r = results.get(s.path);
+        if (r?.todo && !r.todo.length) Object.assign(r, { detailsDone: true, detailsWhole: true });
+        else if (r?.todo) queue.push(s);
+      }
+      queue.sort((x, y) => when(x.path) - when(y.path) || !!y.priority - !!x.priority);
+      ctx.deadline = detailEnd;
+      await drillDetails(ctx, queue.filter((s) => (history[s.path]?.detailAt ? details.revisit || worry(s.path) : room-- > 0)), results, history, details.perScreen ?? Infinity, log);
+      // Detaydan başka ekrana gidiliyorsa o ekran da taranır, sonra onun da detayına inilir.
+      if (findNew && !ctx.aborted && Date.now() < detailEnd) await scanNewScreens(ctx, known, results, fresh, log);
+      batch = fresh.added.slice(n);
+    }
+    const { added, seen } = fresh;
     ctx.deadline = Math.max(begin + budget, Date.now() + budget * 0.2);
     if (!ctx.aborted) await recheck(ctx, [...ordered.map((s) => ({ ...s, resolved: s.sample ?? resolveSample(s, links) })), ...added], results, log);
     const last = ctx.pool[0];
     if (!ctx.aborted && last && cfg.auth.type !== 'yok' && (await isLoggedIn(cfg, last).catch(() => false))) await saveState(cfg, last);
 
-    const unknown = unlisted([...results.values()], [...screens.map((s) => s.path), ...seen], cfg);
-    const makeSheets = (list) => contactSheets(ctx.tool, list, outDir);
+    const unknown = unlisted([...results.values()], [...known.map((s) => s.path), ...seen], cfg);
+    const makeSheets = (list) => {
+      const windows = list.flatMap((r) => (r.details ?? []).map((d) => ({ path: `${r.path} › ${d.name}`, thumb: d.thumb }))).slice(0, 18);
+      return contactSheets(ctx.tool, [...list, ...windows], outDir);
+    };
     return { ok: true, results: [...results.values()], added: added.map(({ resolved, ...s }) => s), unresolved, skipped, unknown, aborted: ctx.aborted ?? null, durationMs: Date.now() - begin, makeSheets, close: () => chrome.close() };
   } catch (e) {
     await chrome.close();

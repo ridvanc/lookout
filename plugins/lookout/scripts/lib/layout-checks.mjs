@@ -7,7 +7,7 @@ export function layoutChecks() {
   const rect = (el) => el.getBoundingClientRect();
   const visible = (el) => {
     const r = rect(el);
-    return r.width >= 1 && r.height >= 1 && el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+    return !window.__lookoutOld?.has(el) && r.width >= 1 && r.height >= 1 && el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
   };
   const text = (el) => (el.innerText ?? el.textContent ?? '').replace(/\s+/g, ' ').trim();
   const most = (list) => {
@@ -152,7 +152,7 @@ export function layoutChecks() {
 
   // --- İçeriğin ortasında kalan boşluk ---
   const modal = [...document.querySelectorAll('[role=dialog],dialog[open]')].some(visible);
-  if (!modal) {
+  if (!modal && !window.__lookoutOld) {
     const SOLID = 'img,svg,canvas,video,iframe,object,input,select,textarea,button,table,[role=grid],[role=treegrid],[role=table],[contenteditable=true],.dx-datagrid,.ag-root';
     const SKIP = 'script,style,noscript,nav,aside,footer,[role=navigation],[role=contentinfo],[aria-hidden=true],[class*=footer i]';
     const EMPTY = /(kay[ıi]t|veri|sonuç|data)\s+(bulunamad[ıi]|bulunmuyor|yok|mevcut değil)|no (data|records?|results?|rows)\b|nothing to show/i;

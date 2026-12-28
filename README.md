@@ -12,6 +12,8 @@ Sorunu kullanıcı arayıp söylemeden önce bulmak için bir Claude Code plugin
 
 **Görünüm:** kaydırınca kayan, kaybolan ya da üstü örtülen tablo başlığı, kolonla hizasız başlık, yatay taşma, kesik ya da okunmayan yazı, tıklanamayan düğme, `undefined` ve `Invalid Date` gibi ham değerler, çevrilmemiş metin.
 
+**Detaylar:** her ekrandaki detay düğmesini, tıklanan satırı, akordeonu ve ⋮ menüsünü açar. Açılan pencerenin içindeki detayları da, onların içindekileri de açar; yeni bir şey kalmayana kadar iner. En dipteki hatayı `Detay › Kalemler › Geçmiş` gibi yoluyla yazar. Basınca hiçbir şey açmayan detay düğmesini de bildirir.
+
 **Veri:** boş gelen denetim kaydı, API kayıt döndürdüğü hâlde boş kalan tablo, dün dolu bugün boş ekran, çöken ekran, "Sayfa bulunamadı"ya çıkan bağlantı.
 
 **Hız:** yavaş ekran, yavaş ya da yanıt vermeyen API, kaybolmayan yükleniyor göstergesi, aynı isteğin tekrar tekrar atılması.
@@ -40,6 +42,8 @@ Node 22 ya da üstü ve Chrome ya da Edge. Başka paket kurulmaz.
 
 `/lookout:setup` ekranları, giriş yöntemini ve logları bulur, `.lookout/` klasörüne yazar, ilk taramayı yapar. Plugin'i ekibe tanıtan ayarı da `.claude/settings.json` dosyasına ekler. İkisi de depoya girer.
 
+Kurulum 100'er ekranlık parçalarla ilerler, her parça kendi raporunu verir. Sıradaki parça için `/lookout:setup devam` yazın. Yazmasanız da her sabahki `/lookout:check` 100 ekran daha ilerletir. Kurulum sürerken sabah kontrolü 20 dakikayı bulabilir, kurulum bitince detaylara ayrılan süre 3 dakikaya iner.
+
 **2. Diğer geliştiriciler.** Depoyu güncelleyip projeyi Claude Code'da açar. Plugin'i kurma önerisini kabul eder, `/lookout:check` yazar. Öneri çıkmazsa yukarıdaki ilk iki komutu yazar. Setup'ı tekrar çalıştırmaz. Test kullanıcısı ayarlandıysa adı ve şifresi için `ayar.json` içinde adı geçen ortam değişkenlerini kendi bilgisayarında tanımlar. Backend deposu başka klasördeyse yolunu `.lookout/ayar.yerel.json` dosyasına yazar, bu dosya depoya girmez.
 
 **3. Başka projeler.** Plugin bilgisayara bir kez kurulur. Her projede yalnız `/lookout:setup` çalıştırılır.
@@ -64,7 +68,7 @@ Setup'ın eklediği ekip ayarı şudur:
 
 ## Güvenlik
 
-- Tarama ekranlarda gezer, sekmeleri açar. Detay ekranının adresini bağlantıdan öğrenemezse listedeki ilk satıra tıklar. Kaydet, sil, onayla gibi düğmelere basmaz. PUT, PATCH ve DELETE istekleri tarayıcıdan çıkmadan engellenir. POST engellenmez, çünkü birçok sistem aramayı POST ile yapar.
+- Tarama ekranlarda gezer, sekmeleri açar. Detay ekranının adresini bağlantıdan öğrenemezse listedeki ilk satıra tıklar. Detay ararken adı detay, görüntüle, incele, geçmiş gibi olan düğmelere, satırlara, akordeonlara ve ⋮ menüsüne basar; kaydet, sil, onayla gibi düğmelere basmaz. Bilgisayara dosya indirmez. PUT, PATCH ve DELETE istekleri tarayıcıdan çıkmadan engellenir. POST engellenmez, çünkü birçok sistem aramayı POST ile yapar.
 - Şifre hiçbir dosyaya yazılmaz. Oturum `~/.lookout/` altında, yalnız kullanıcının okuyabileceği izinle durur.
 - Log örneklerinde şifre, token, TCKN, IBAN, kart, telefon ve e-posta maskelenir. Ekran görüntüleri maskelenmez.
 - Log komutları `.lookout/ayar.json` içinden çalışır. Bu dosyadaki değişikliği kod gibi inceleyin.

@@ -24,13 +24,14 @@ const HELP = `Kullanım: node run.mjs [seçenekler]
   --since 16h        log aralığı (varsayılan: son kontrolden beri)
   --budget 5         ekran taraması için dakika
   --no-login         oturum kapalıysa giriş penceresi açma
+  --setup            kurulumun sıradaki parçası: detayına hiç inilmemiş 100 ekran (sayı: setupChunk)
   --discover         ekranları gezip adres listesi çıkar
   --root KLASÖR      proje kökü (varsayılan: bulunduğun klasör)`;
 
 const { values: opt } = parseArgs({
   options: {
     only: { type: 'string' }, 'base-url': { type: 'string' }, 'no-logs': { type: 'boolean' }, 'no-ui': { type: 'boolean' }, since: { type: 'string' },
-    budget: { type: 'string' }, 'no-login': { type: 'boolean' }, discover: { type: 'boolean' }, root: { type: 'string' }, help: { type: 'boolean' },
+    budget: { type: 'string' }, 'no-login': { type: 'boolean' }, discover: { type: 'boolean' }, setup: { type: 'boolean' }, root: { type: 'string' }, help: { type: 'boolean' },
   },
 });
 if (opt.help) { console.log(HELP); process.exit(0); }
@@ -55,7 +56,7 @@ async function main() {
   }
 
   let screens = loadScreens(cfg);
-  const total = screens.length;
+  const all = screens;
   const partial = !!opt.only;
   if (partial) {
     const want = opt.only.split(',').map((s) => s.trim());
@@ -72,14 +73,28 @@ async function main() {
   const sameTarget = !state.baseUrl || state.baseUrl === cfg.baseUrl;
   if (!sameTarget && !partial) state = { screens: {}, open: {} };
 
+  // Kurulum parça parça ilerler: detayına bir kez bile inilmemiş ekran kaldıkça her çalıştırma sıradakileri alır.
+  const isLeft = (s) => !state.screens[s.path]?.setupAt;
+  const left = screens.filter(isLeft).length;
+  if (opt.setup) {
+    if (!left) { log(`Kurulum bitmiş: ${screens.length} ekranın hepsinin detaylarına inildi.`); return; }
+    const chunk = screens.filter(isLeft).sort((a, b) => !!b.priority - !!a.priority).slice(0, cfg.setupChunk);
+    const parents = new Set(chunk.map((s) => s.from).filter(Boolean));
+    screens = screens.filter((s) => chunk.includes(s) || parents.has(s.path));
+    log(`Kurulum: kalan ${left} ekrandan ${chunk.length} tanesine bakılacak`);
+  }
+  const worried = new Set(Object.values(state.open).filter((v) => v.details).map((v) => v.screen));
+  const details = partial || opt.setup
+    ? { minutes: 60, limit: partial ? Infinity : cfg.setupChunk, revisit: partial, worried }
+    : { minutes: cfg.detailMinutes && Math.min(15, cfg.detailMinutes + left * 0.12), limit: cfg.setupChunk, revisit: left < 20, perScreen: left < 20 ? 60000 : undefined, worried };
+
   const outDir = join(outRoot, (partial ? 'dogrulama_' : '') + folderName(now));
   for (const d of ['ekran', 'kanit']) mkdirSync(join(outDir, d), { recursive: true });
 
   let ui = null;
   if (!opt['no-ui']) {
     log(`${screens.length} ekran taranıyor: ${cfg.baseUrl}`);
-    const lastSeen = Object.fromEntries(Object.entries(state.screens).map(([k, v]) => [k, v.scannedAt]));
-    ui = await scanUi({ cfg, screens, outDir, deadline: Date.now() + cfg.budgetMinutes * 60000, lastSeen, allowLogin: !opt['no-login'], tallShots: partial, findNew: !partial, log });
+    ui = await scanUi({ cfg, screens, outDir, deadline: Date.now() + cfg.budgetMinutes * 60000, known: all, history: partial ? {} : state.screens, details, allowLogin: !opt['no-login'], tallShots: partial, findNew: !partial, log });
     if (ui.added?.length) {
       const file = join(cfg.dir, 'ekranlar.json');
       writeFileSync(file, appendScreens(readFileSync(file, 'utf8'), ui.added));
@@ -106,7 +121,15 @@ async function main() {
     }
 
     const added = ui?.added ?? [];
+    const listed = [...all, ...added];
     const { groups, silenced, fixed, next } = analyze({ cfg, ui, logs, state, now, partial });
+    let setup = null;
+    if (ui?.ok && !partial && details.minutes) {
+      // Açılamayan ya da örnek kaydı olmayan ekran kurulumu bekletmez, raporda zaten yazar.
+      for (const r of ui.results) if (r.detailsDone || !r.todo) next.screens[r.path].setupAt ??= now.toISOString();
+      for (const p of ui.unresolved) (next.screens[p] ??= {}).setupAt ??= now.toISOString();
+      if (left || added.length) setup = { total: listed.length, left: listed.filter((s) => !next.screens[s.path]?.setupAt).length, chunk: cfg.setupChunk };
+    }
     let visual = null;
     if (ui?.ok && !partial && cfg.visualPerDay > 0) {
       for (const s of added) next.screens[s.path].addedAt = now.toISOString();
@@ -117,13 +140,13 @@ async function main() {
 
     const fp = routeFingerprint(cfg);
     const data = {
-      project: cfg.project, env: cfg.env, baseUrl: cfg.baseUrl, now, since, ui, logs, groups, silenced, fixed, visual, partial, added, screenCount: Math.max(screens.length, ui?.results?.length ?? 0),
+      project: cfg.project, env: cfg.env, baseUrl: cfg.baseUrl, now, since, ui, logs, groups, silenced, fixed, visual, partial, added, setup, screenCount: Math.max(partial ? screens.length : listed.length, ui?.results?.length ?? 0),
       routesChanged: !!(fp && state.routes && fp !== state.routes), durationMs: Date.now() - now,
       sampleOf: Object.fromEntries((ui?.results ?? []).filter((r) => r.url).map((r) => [r.path, r.url.replace(cfg.baseUrl, '')])),
     };
     writeFileSync(join(outDir, 'ozet.md'), renderSummary(data));
     writeFileSync(join(outDir, 'rapor.html'), renderHtml(data));
-    const slim = (ui?.results ?? []).map(({ thumb, hash, links, rowLinks, ...r }) => r);
+    const slim = (ui?.results ?? []).map(({ thumb, hash, links, rowLinks, routes, todo, details, ...r }) => ({ ...r, details: details?.map((x) => x.name) }));
     writeFileSync(join(outDir, 'rapor.json'), JSON.stringify({ ...data, ui: ui && { ...ui, results: slim }, groups: groups.map(({ logs: _, ...g }) => g) }, null, 1));
 
     if (!partial) {
@@ -134,7 +157,8 @@ async function main() {
     const old = readdirSync(outRoot).filter((f) => /^(dogrulama_)?\d{4}-/.test(f)).sort((a, b) => a.replace('dogrulama_', '').localeCompare(b.replace('dogrulama_', '')));
     for (const f of old.slice(0, -cfg.keepRuns)) rmSync(join(outRoot, f), { recursive: true, force: true });
 
-    log(`Bitti. ${groups.length} bulgu, ${total + added.length} ekranlık listeden ${ui?.results?.length ?? 0} ekran tarandı.`);
+    log(`Bitti. ${groups.length} bulgu, ${listed.length} ekranlık listeden ${ui?.results?.length ?? 0} ekran tarandı.`);
+    if (setup?.left) log(`Kurulum: ${setup.total - setup.left}/${setup.total} ekran bitti, ${setup.left} ekran kaldı.`);
     console.log(`ÖZET: ${join(outDir, 'ozet.md')}`);
     console.log(`RAPOR: ${join(outDir, 'rapor.html')}`);
     if (ui && !ui.ok) process.exitCode = { oturum: 3, erisim: 4, tarayici: 5 }[ui.reason];

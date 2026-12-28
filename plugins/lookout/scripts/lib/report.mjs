@@ -31,7 +31,7 @@ const short = (list, n) => list.slice(0, n).join(', ') + (list.length > n ? ` (+
 
 function headline(d) {
   const parts = [];
-  if (d.ui?.ok) parts.push(`${d.ui.results.length}/${d.screenCount} ekran, ${d.ui.results.reduce((n, r) => n + r.tabs.length, 0)} sekme`);
+  if (d.ui?.ok) parts.push(`${d.ui.results.length}/${d.screenCount} ekran, ${d.ui.results.reduce((n, r) => n + r.tabs.length, 0)} sekme, ${d.ui.results.reduce((n, r) => n + (r.windows ?? 0), 0)} detay penceresi`);
   for (const s of d.logs?.sources ?? []) if (s.ok) parts.push(`${s.name}: ${nf.format(s.inWindow + s.untimed)} log kaydı`);
   parts.push(duration(d.durationMs));
   return parts.join(' · ');
@@ -39,12 +39,17 @@ function headline(d) {
 
 const counts = (d) => SEVERITIES.map((s) => [s, d.groups.filter((g) => g.severity === s).length]);
 
+const setupLine = (s) => (s.left
+  ? `Kurulum sürüyor: ${s.total} ekranın ${s.total - s.left} tanesinin detaylarına inildi. Kalan ${s.left} ekrana sonraki çalıştırmalarda ${s.chunk}'er ${s.chunk}'er bakılacak.`
+  : `Kurulum bitti: ${s.total} ekranın hepsinin detaylarına inildi.`);
+
 /** Claude'un okuyacağı kısa özet. */
 export function renderSummary(d) {
   const L = [`# Lookout: ${d.project} (${d.env})`, `${stamp(d.now)} · ${headline(d)}`];
   if (d.logs) L.push(`Log aralığı: ${clock(d.since)} ile ${clock(d.now)} arası`);
   L.push(`Bulgu: ${counts(d).map(([s, n]) => `${n} ${s}`).join(', ')} · ${d.groups.filter((g) => g.status === 'yeni').length} yeni · ${d.fixed.length} çözülmüş${d.silenced.length ? ` · ${d.silenced.length} susturulmuş` : ''}`);
   if (d.added?.length) L.push('', `## Listeye eklenen yeni ekranlar (${d.added.length})`, ...d.added.slice(0, 30).map((s) => `- ${s.path} (${s.name})`), ...(d.added.length > 30 ? [`- ve ${d.added.length - 30} ekran daha, tamamı rapor.html içinde`] : []));
+  if (d.setup) L.push(setupLine(d.setup));
   const cov = coverage(d);
   if (cov.length) L.push('', '## Bakılamayanlar ve uyarılar', ...cov.map((c) => `- ${c}`));
 
@@ -66,7 +71,7 @@ export function renderSummary(d) {
           if (seen.size > (sev === 'düşük' ? 2 : 4)) break;
           if (seen.has(i.detail)) continue;
           seen.add(i.detail);
-          L.push(`   - ${i.screen}${i.tab ? ` [sekme ${i.tab}]` : ''}: ${i.detail}${i.el ? ` · ${i.el}` : ''}${i.evidence ? ` · ${i.evidence}` : ''}`);
+          L.push(`   - ${i.screen}${i.tab ? ` [${i.layer ? 'detay' : 'sekme'} ${i.tab}]` : ''}: ${i.detail}${i.el ? ` · ${i.el}` : ''}${i.evidence ? ` · ${i.evidence}` : ''}`);
         }
         const trace = g.items.find((i) => i.api?.trace)?.api;
         if (trace) L.push(`   istek no ${trace.trace}, ${clock(trace.at)}`);
@@ -86,7 +91,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(
 
 function card(d, g) {
   const rows = g.area === 'ekran'
-    ? g.items.slice(0, 40).map((i) => `<tr><td><a href="${esc(d.baseUrl + (d.sampleOf[i.screen] ?? i.screen))}">${esc(i.name)}</a>${i.tab ? `<small>Sekme: ${esc(i.tab)}</small>` : ''}<small>${esc(i.screen)}</small></td><td>${esc(i.detail)}${i.el ? `<small><code>${esc(i.el)}</code></small>` : ''}${i.api?.trace ? `<small>İstek no ${esc(i.api.trace)}</small>` : ''}</td><td>${i.evidence ? `<a href="${esc(i.evidence)}"><img loading="lazy" src="${esc(i.evidence)}" alt="Kanıt: ${esc(i.name)}"></a>` : ''}</td></tr>`).join('')
+    ? g.items.slice(0, 40).map((i) => `<tr><td><a href="${esc(d.baseUrl + (d.sampleOf[i.screen] ?? i.screen))}">${esc(i.name)}</a>${i.tab ? `<small>${i.layer ? 'Detay' : 'Sekme'}: ${esc(i.tab)}</small>` : ''}<small>${esc(i.screen)}</small></td><td>${esc(i.detail)}${i.el ? `<small><code>${esc(i.el)}</code></small>` : ''}${i.api?.trace ? `<small>İstek no ${esc(i.api.trace)}</small>` : ''}</td><td>${i.evidence ? `<a href="${esc(i.evidence)}"><img loading="lazy" src="${esc(i.evidence)}" alt="Kanıt: ${esc(i.name)}"></a>` : ''}</td></tr>`).join('')
     : '';
   const where = g.area === 'ekran' ? `${g.screens.length} ekran` : `${nf.format(g.log.count)} kez`;
   const links = g.logNos.map((n) => `<a href="#b${n}">Log #${n}</a>`).join(' ');

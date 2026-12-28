@@ -19,7 +19,7 @@ Proje kökünde `.lookout/ayar.json` yoksa dur, `/lookout:setup` skill'ini çal�
 node "${CLAUDE_PLUGIN_ROOT}/scripts/run.mjs"
 ```
 
-Komutu 600000 ms zaman aşımıyla, sonuna başka komut eklemeden çalıştır; izinli olan yalın hâlidir. `sadece log` için `--no-ui`, `sadece ekran` için `--no-logs`, belli ekranlar için `--only /yol1,/yol2` ekle. `tasarım /ekran` istendiyse o ekranı `--only` ile tara, 5. adımı ayrıntılı uygula, gerisini atla.
+Komutu arka planda (`run_in_background`), sonuna başka komut eklemeden çalıştır ve bitmesini bekle; izinli olan yalın hâlidir. Kurulum sürerken 20 dakikayı bulabilir. `sadece log` için `--no-ui`, `sadece ekran` için `--no-logs`, belli ekranlar için `--only /yol1,/yol2` ekle. `tasarım /ekran` istendiyse o ekranı `--only` ile tara, 5. adımı ayrıntılı uygula, gerisini atla.
 
 | Çıkış kodu | Anlamı | Ne yap |
 |---|---|---|
@@ -32,6 +32,8 @@ Komutu 600000 ms zaman aşımıyla, sonuna başka komut eklemeden çalıştır; 
 ## 2. Oku
 
 Çıktıdaki `ÖZET:` dosyasını oku. Ayrıntı gerekirse aynı klasördeki `rapor.json` içinde ara; dosyanın tamamını okuma, büyüktür.
+
+`[detay Detay › Kalemler › Geçmiş]` bulgunun hangi düğmelerden geçilerek görüldüğünü söyler; kullanıcıya bu yolu olduğu gibi aktar. "Kurulum sürüyor" satırı varsa kaç ekranın kaldığını söyle; sonraki çalıştırma kendiliğinden devam eder.
 
 Sonra `goz-kontrolu-*.jpg` resimlerine bak. Script'in ölçemediği şeyleri ara: üst üste binen kutu, dağınık form, karışık sıra, diğerlerine benzemeyen ekran. Şüpheli olanın büyük hâli `ekran/` klasöründe. Emin olmadığını bulgu diye yazma. Liste her gün döner, tüm sistem birkaç haftada gözden geçer.
 

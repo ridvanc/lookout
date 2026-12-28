@@ -8,7 +8,7 @@ allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/run.mjs" *), Read, Grep,
 
 Bir kez yapılır, sonucu depoya girer ve tüm ekip kullanır. Bütün ayar alanları: `${CLAUDE_PLUGIN_ROOT}/references/ayarlar.md`. Yazmaya başlamadan oku.
 
-`.lookout/` zaten varsa baştan kurma. Neyin eksik ya da eski olduğuna bak, yalnız onu güncelle.
+`.lookout/` zaten varsa baştan kurma. Neyin eksik ya da eski olduğuna bak, yalnız onu güncelle. Kullanıcı "devam" dediyse bunlara bakmadan 4. adımdaki `--setup` komutunu çalıştır: kurulum kaldığı yerden sürer.
 
 ## 1. Projeyi tanı
 
@@ -58,13 +58,19 @@ Her ekran için düşün:
 node "${CLAUDE_PLUGIN_ROOT}/scripts/run.mjs" --only /siparisler,/denetim-kayitlari
 ```
 
-`ekran/` klasöründeki görüntülere bak: gerçekten doğru ekran mı, veri yüklenmiş mi, yoksa giriş sayfası mı? Sonra tam taramayı çalıştır.
+`ekran/` klasöründeki görüntülere bak: gerçekten doğru ekran mı, veri yüklenmiş mi, yoksa giriş sayfası mı? Sonra kurulumun ilk parçasını arka planda (`run_in_background`) çalıştır:
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/run.mjs" --setup
+```
+
+Her parça, detayına hiç inilmemiş 100 ekranı alır, önce `priority` olanları. Detay düğmelerini, onların açtığı pencerelerin içindekileri de sonuna kadar açar. Özetteki "Kurulum sürüyor" satırı kalanı söyler. Kalan varsa hepsini bir oturumda bitirmeye çalışma: ilk parçanın sonucunu göster, kullanıcı isterse sıradakini çalıştır. İstemezse her sabahki kontrol 100 ekran daha ilerletir.
 
 İlk taramada çok bulgu çıkar. Kullanıcıyla geç:
 
 - Yanlış alarmı kaynağında kes: sürekli açık istek `ignoreUrls`, tanınmayan yükleniyor göstergesi `spinnerSelector`, gürültülü konsol mesajı `ignoreConsole`.
 - Sistem genelde yavaşsa eşikleri yükselt. Her ekran "yavaş" çıkarsa kimse listeyi okumaz.
-- Tarama 5 dakikayı aşıyorsa `workers` değerini artır; test sunucusu zorlanırsa azalt.
+- Bir parça 20 dakikayı aşıyorsa `workers` değerini artır ya da `setupChunk` değerini küçült; test sunucusu zorlanırsa azalt.
 
 ## 5. Bitir
 

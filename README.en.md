@@ -14,6 +14,8 @@ Reports and messages are in Turkish.
 
 **Appearance:** table headers that drift, disappear or get covered while scrolling, headers out of line with their columns, horizontal overflow, clipped or unreadable text, buttons that cannot be clicked, raw values such as `undefined` and `Invalid Date`, untranslated text keys.
 
+**Details:** opens the detail buttons, clickable rows, accordions and ⋮ menus on every screen, then the details inside each window it opened, and so on until nothing new is left. An error at the bottom is reported with its path, such as `Detay › Kalemler › Geçmiş`. A detail button that opens nothing is reported too.
+
 **Data:** an audit log that comes back empty, a table that stays empty although the API returned rows, a screen that had data yesterday and has none today.
 
 **Speed:** slow screens, slow or unanswered API calls, loading indicators that never go away, the same request sent over and over.
@@ -42,6 +44,8 @@ Node 22 or later, and Chrome or Edge. No other packages are installed.
 
 `/lookout:setup` finds the screens, the login method and the logs, writes them to the `.lookout/` folder and runs the first scan. It also adds the setting that offers the plugin to the team to `.claude/settings.json`. Both are committed.
 
+Setup runs in parts of 100 screens, and each part gives its own report. Type `/lookout:setup devam` for the next part. If you don't, the daily `/lookout:check` still covers 100 more screens each morning. Until setup is complete the morning check can take up to 20 minutes; after that, the time spent on details drops to 3 minutes.
+
 **2. Other developers.** Pull the repository and open the project in Claude Code, accept the offer to install the plugin, then type `/lookout:check`. If no offer appears, type the first two commands above. They do not run setup again. If a test user is configured, each developer defines the environment variables named in `ayar.json` for its name and password. If the backend repository is in a different folder, they write its path to `.lookout/ayar.yerel.json`, which is not committed.
 
 **3. Other projects.** The plugin is installed once per computer. In each project, only `/lookout:setup` is needed.
@@ -66,7 +70,7 @@ The team setting added by setup:
 
 ## Safety
 
-- The scan opens screens and tabs. If it cannot learn the address of a detail screen from a link, it clicks the first row of the list. It does not press buttons such as save, delete or approve. PUT, PATCH and DELETE requests are blocked before they leave the browser. POST is not blocked, because many systems use it for searching.
+- The scan opens screens and tabs. If it cannot learn the address of a detail screen from a link, it clicks the first row of the list. To reach details it clicks buttons named like detail, view, inspect or history, table rows, accordions and ⋮ menus, never save, delete or approve. It saves no files to your computer. PUT, PATCH and DELETE requests are blocked before they leave the browser. POST is not blocked, because many systems use it for searching.
 - Passwords are never written to a file. The session is kept under `~/.lookout/`, readable only by the user.
 - Passwords, tokens, national ID numbers, IBANs, card numbers, phone numbers and e-mail addresses are masked in log samples. Screenshots are not masked.
 - Log commands are run from `.lookout/ayar.json`. Review changes to that file as you would review code.

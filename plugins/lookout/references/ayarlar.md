@@ -45,6 +45,9 @@
 | `auth.checkPath` | `/` | Oturum açık mı diye bakılan sayfa |
 | `auth.loggedInSelector` | yok | `elle` girişte bitişi kesinleştiren öğe. İki aşamalı girişte yaz |
 | `budgetMinutes` | `5` | Ekran taramasının süresi. Yetişmeyen ekran ertesi gün ilk sıraya geçer |
+| `setupChunk` | `100` | Kurulum sürerken bir çalıştırmada kaç ekranın detaylarına inileceği |
+| `detailMinutes` | `3` | Kurulum bittikten sonra detaylara ayrılan süre. Dün detayında sorun çıkan ekran önce gelir, sonra en uzun süredir inilmeyenler. `0` detayları kapatır |
+| `detailWords` | `[]` | Projeye özel detay düğmesi adları, ör. `["Kart", "Ekstre"]`. Yalnız pencere açan düğmeleri yaz: script bunlara basar |
 | `workers` | `5` | Aynı anda açılan sekme |
 | `thresholds.pageMs` | `5000` | Bundan uzun açılan ekran yavaş |
 | `thresholds.apiMs` | `2000` | Bundan uzun süren API çağrısı yavaş |
@@ -89,6 +92,7 @@ Tarama, bağlantısını gördüğü yeni ekranları sona ekler. Bir ekranı kal
 | `start`, `steps` | Bu adresten başla, adımları uygula: `click`, `dblclick`, `wait` (ms). Hedef CSS seçici ya da `text=Listele` |
 | `rowSelector` | Tablo yerine kart listesi varsa satır seçicisi |
 | `tabs` | `false` ise sekmeler gezilmez |
+| `details` | `false` ise detay pencereleri açılmaz |
 
 ## Log kaynağı örnekleri
 

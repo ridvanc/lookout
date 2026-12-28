@@ -36,9 +36,10 @@ export async function pageChecks(o) {
   const marked = [];
   let evidenceScroll = null;
 
+  // Detay penceresi açıkken arkada kalan ekran ikinci kez ölçülmez.
   const visible = (el) => {
     const r = el.getBoundingClientRect();
-    return r.width >= 1 && r.height >= 1 && el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+    return !window.__lookoutOld?.has(el) && r.width >= 1 && r.height >= 1 && el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
   };
   const text = (el) => (el.innerText ?? el.textContent ?? '').replace(/\s+/g, ' ').trim();
   const describe = (el) => {

@@ -91,6 +91,8 @@ export async function launch({ chromePath, profileDir, headless = true, viewport
     proc.kill('SIGKILL');
     throw new BrowserError(e.message);
   });
+  // Detay düğmesi dosya indirebilir; taranan sistemden bilgisayara dosya inmesin.
+  await cdp.send('Browser.setDownloadBehavior', { behavior: 'deny' }).catch(() => {});
   return {
     cdp,
     get exited() { return exited; },

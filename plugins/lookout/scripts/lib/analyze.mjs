@@ -20,6 +20,7 @@ const KINDS = {
   rows_lost: ['yüksek', 'Önceden kayıt gelen ekran bugün boş', 5],
   empty_expected: ['yüksek', 'Kayıt gelmesi gereken ekran boş', 5],
   empty_render: ['yüksek', 'API kayıt döndürüyor ama tablo boş', 5],
+  dead_button: ['orta', 'Detay düğmesi bir şey açmıyor'],
   covered_control: ['orta', 'Tıklanamayan düğme/alan'],
   api_auth: ['orta', null],
   api_4xx: ['orta', null],
@@ -133,6 +134,9 @@ export function analyze({ cfg, ui, logs, state, now, partial }) {
   const today = now.toISOString().slice(0, 10);
   const results = ui?.ok ? ui.results : [];
   const scanned = new Set(results.map((r) => r.path));
+  const looked = new Map(results.map((r) => [r.path, r]));
+  // Detay penceresindeki bulgu, ancak o pencere bugün yine açıldıysa çözülmüş sayılır.
+  const checked = (v) => scanned.has(v.screen) && (!v.details || looked.get(v.screen).detailsWhole || v.details.every((d) => looked.get(v.screen).looked?.includes(d)));
   if (!partial) for (const r of results) historyFindings(r, state.screens[r.path]);
   if (!partial) for (const [r, f] of styleOutliers(results)) r.findings.push(f);
 
@@ -174,13 +178,16 @@ export function analyze({ cfg, ui, logs, state, now, partial }) {
   const resolved = new Map();
   if (!partial) {
     for (const [k, v] of Object.entries(state.open)) {
-      if (present.has(k) || !(v.source ? okSources.has(v.source) : scanned.has(v.screen))) continue;
+      if (present.has(k) || !(v.source ? okSources.has(v.source) : checked(v))) continue;
       delete open[k];
       const id = `${v.title}|${v.severity}`;
       resolved.set(id, { title: v.title, severity: v.severity, screens: [...(resolved.get(id)?.screens ?? []), ...(v.screen ? [v.screen] : [])] });
     }
     for (const g of all) for (const k of keysOf(g)) {
-      open[k] = { first: state.open[k]?.first ?? today, title: g.title, severity: g.severity, ...(g.area === 'log' ? { source: g.log.source, perHour: g.log.perHour } : { screen: k.split('|').slice(2).join('|') }) };
+      const screen = g.area === 'ekran' && k.split('|').slice(2).join('|');
+      const items = g.items?.filter((i) => i.screen === screen) ?? [];
+      const details = items.length && items.every((i) => i.layer) && { details: [...new Set(items.map((i) => i.at))] };
+      open[k] = { first: state.open[k]?.first ?? today, title: g.title, severity: g.severity, ...(g.area === 'log' ? { source: g.log.source, perHour: g.log.perHour } : { screen, ...details }) };
     }
   }
   // Çözülen grup başka ekranlarda sürüyorsa "çözüldü" deme.
@@ -191,7 +198,7 @@ export function analyze({ cfg, ui, logs, state, now, partial }) {
   for (const r of results) {
     const p = screens[r.path] ?? {};
     const broken = r.findings.some((f) => HARD.has(f.kind));
-    screens[r.path] = { ...p, scannedAt: now.toISOString(), ...(!broken && { rows: r.rows, hash: r.hash, loads: [...(p.loads ?? []), r.loadMs].slice(-10) }) };
+    screens[r.path] = { ...p, scannedAt: now.toISOString(), ...(!broken && { rows: r.rows, hash: r.hash, loads: [...(p.loads ?? []), r.loadMs].slice(-10) }), ...(r.detailsDone && { detailAt: now.toISOString() }), ...(r.todo && { detailFrom: r.detailFrom ?? p.detailFrom ?? 0 }) };
   }
   return { groups, silenced, fixed, next: { ...state, version: 1, screens, open } };
 }
