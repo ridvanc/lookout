@@ -18,4 +18,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: node --test --test-concurrency=2 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./test/hata-notu.mjs --test-reporter-destination=stdout "test/*.test.mjs"
+      # Ekranların açılış hızını da ölçer; yanında başka tarayıcı çalışırsa sağlam ekran yavaş görünür.
+      - run: node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./test/hata-notu.mjs --test-reporter-destination=stdout test/uctan-uca.test.mjs
+      - if: ${{ !cancelled() }}
+        run: node --test --test-concurrency=2 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./test/hata-notu.mjs --test-reporter-destination=stdout "test/!(uctan-uca).test.mjs"
