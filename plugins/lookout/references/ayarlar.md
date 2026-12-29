@@ -16,18 +16,7 @@
   "env": "test",
   "baseUrl": "https://test.sirket.local",
   "repos": { "ui": ".", "backend": "../siparis-api" },
-  "auth": {
-    "type": "form",
-    "loginPath": "/giris",
-    "loginPattern": "/giris([/?#]|$)",
-    "form": {
-      "user": "input[name=kullanici]",
-      "pass": "input[name=sifre]",
-      "submit": "button[type=submit]",
-      "userEnv": "LOOKOUT_USER",
-      "passEnv": "LOOKOUT_PASS"
-    }
-  },
+  "auth": { "loginPath": "/giris", "loginPattern": "/giris([/?#]|$)" },
   "logs": [
     { "name": "api", "type": "command", "command": "kubectl logs deploy/siparis-api -n test --since={since}", "repo": "../siparis-api" }
   ],
@@ -35,12 +24,20 @@
 }
 ```
 
+Giriş bilgisi bu klasöre yazılmaz. Her geliştiricinin kendi `~/.lookout/giris.json` dosyasında, sunucu adıyla durur. Script dosyayı ilk çalıştırmada boş satırla oluşturur, izni yalnız sahibine açıktır:
+
+```json
+{ "test.sirket.local": { "user": "", "pass": "" } }
+```
+
 | Alan | Varsayılan | Açıklama |
 |---|---|---|
 | `baseUrl` | zorunlu | Taranacak adres |
 | `env` | `test` | Raporda görünür. `prod` ise aynı anda en çok 3 sekme açılır |
 | `repos` | `{}` | Nedeni ararken bakılacak depolar |
-| `auth.type` | `elle` | `elle`: geliştirici açılan pencerede giriş yapar. `form`: ortam değişkenindeki test kullanıcısı. `yok`: giriş yok |
+| `auth.type` | `elle` | `elle`: `giris.json` doluysa kendisi girer, değilse geliştirici açılan pencerede giriş yapar. `form`: yalnız kendisi girer, pencere açmaz. `yok`: giriş yok |
+| `auth.form` | kendisi bulur | Giriş formundaki alanların seçicileri (`user`, `pass`, `submit`). Yalnız script alanları bulamazsa yaz |
+| `auth.form.userEnv`, `passEnv` | yok | Ad ve şifreyi `giris.json` yerine bu adlı ortam değişkenlerinden okur. CI için |
 | `auth.loginPattern` | `/login`, `/giris`, `/auth`, `/sso` | Giriş sayfasını tanıyan desen (regex) |
 | `auth.checkPath` | `/` | Oturum açık mı diye bakılan sayfa |
 | `auth.loggedInSelector` | yok | `elle` girişte bitişi kesinleştiren öğe. İki aşamalı girişte yaz |

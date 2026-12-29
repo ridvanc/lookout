@@ -1,4 +1,5 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { launch, sleep } from './chrome.mjs';
 import { hasPasswordField } from './page-checks.mjs';
@@ -48,31 +49,87 @@ export async function isLoggedIn(cfg, tab) {
   return cfg.auth.type === 'yok' || !(await onLoginPage(cfg, tab, COLD_MS));
 }
 
-/** Ortam değişkenindeki test kullanıcısıyla formu doldurur. Değerler hiçbir çıktıya yazılmaz. */
-export async function formLogin(cfg, tab) {
-  const f = cfg.auth.form;
-  const user = process.env[f.userEnv];
-  const pass = process.env[f.passEnv];
-  if (!user || !pass) throw new LoginNeeded(`Giriş için ${f.userEnv} ve ${f.passEnv} ortam değişkenlerini tanımla.`);
+const loginFileName = (cfg) => cfg.loginFile.replace(homedir(), '~');
+
+/**
+ * Giriş bilgisi: önce ortam değişkeni, sonra ev dizinindeki giris.json. Dosya sunucu adına göre ayrılır;
+ * depodaki baseUrl değişirse şifre başka bir sunucuya gitmez. Kayıt yoksa doldurulacak boş satırı ekler.
+ */
+export function credentials(cfg) {
+  const { userEnv, passEnv } = cfg.auth.form ?? {};
+  if (process.env[userEnv] && process.env[passEnv]) return { user: process.env[userEnv], pass: process.env[passEnv], from: `${userEnv} ve ${passEnv} ortam değişkenleri` };
+  const { host } = new URL(cfg.baseUrl);
+  let all = {};
+  if (existsSync(cfg.loginFile)) {
+    // Dosyayı elle oluşturan geliştirici izni açık bırakmış olabilir.
+    try { chmodSync(cfg.loginFile, 0o600); } catch { /* izin değişmiyorsa da okunur */ }
+    // JSON.parse'ın kendi mesajı dosyadan parça gösterir, şifre çıktıya sızardı.
+    try { all = JSON.parse(readFileSync(cfg.loginFile, 'utf8').replace(/^\uFEFF/, '')); } catch { all = null; }
+    if (!all || typeof all !== 'object' || Array.isArray(all)) throw new LoginNeeded(`${loginFileName(cfg)} okunamadı, JSON yazımı bozuk. Şifrede " ya da \\ varsa önüne \\ koy.`);
+  }
+  const { user, pass } = all[host] ?? {};
+  if (user && pass) return { user: String(user), pass: String(pass), from: loginFileName(cfg) };
+  if (!all[host]) {
+    mkdirSync(dirname(cfg.loginFile), { recursive: true, mode: 0o700 });
+    writeFileSync(cfg.loginFile, JSON.stringify({ ...all, [host]: { user: '', pass: '' } }, null, 2) + '\n', { mode: 0o600 });
+  }
+  return null;
+}
+
+export const askForFile = (cfg) => `Giriş bilgisi yok. ${loginFileName(cfg)} dosyasında "${new URL(cfg.baseUrl).host}" altındaki user ve pass alanlarını doldur, bir daha sorulmaz.`;
+
+/** Sayfada çalışır: giriş formundaki alanı bulup odaklar ya da düğmeye basar. Ayarda seçici yoksa alanı kendisi tanır. */
+function loginField(f, which) {
+  const norm = (s) => (s ?? '').toLocaleLowerCase('tr').replace(/ı/g, 'i');
+  const usable = (sel, root = document) => [...root.querySelectorAll(sel)].filter((e) => e.checkVisibility() && !e.disabled);
+  const pass = f.pass ? document.querySelector(f.pass) : usable('input[type=password]')[0];
+  let el = pass;
+  if (which === 'user') {
+    const before = usable('input', pass?.form ?? document).filter((e) => /^(text|email|tel|number)$/.test(e.type) && pass && e.compareDocumentPosition(pass) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const named = (e) => /user|kullanici|mail|posta|login|sicil/.test(norm(`${e.autocomplete} ${e.name} ${e.id} ${e.placeholder}`));
+    el = f.user ? document.querySelector(f.user) : before.findLast(named) ?? before.at(-1);
+  }
+  if (which === 'submit') {
+    const buttons = usable('button,input[type=submit],[role=button]', pass?.form ?? document);
+    const says = (e) => norm(e.innerText || e.value);
+    el = f.submit ? document.querySelector(f.submit)
+      : buttons.find((e) => /giriş|oturum aç|log ?in|sign ?in/.test(says(e)) && !/ ile |with|google|microsoft|sso|unut|forgot/.test(says(e))) ?? (pass?.form && buttons.findLast((e) => e.type === 'submit'));
+    el?.click();
+  } else {
+    el?.focus();
+    el?.select?.();
+  }
+  return !!el;
+}
+
+/** Giriş formunu doldurur. Değerler hiçbir çıktıya yazılmaz. Hesap kilitlenmesin diye bir kez dener. */
+export async function formLogin(cfg, tab, who) {
+  const f = cfg.auth.form ?? {};
+  const field = (which) => tab.eval(loginField, [f, which], COLD_MS);
   tab.allowWrites = true;
   try {
     await tab.goto(cfg.baseUrl + (cfg.auth.loginPath ?? '/'), COLD_MS);
     await tab.settle(30000);
-    for (const [selector, value] of [[f.user, user], [f.pass, pass]]) {
-      const ok = await tab.eval((s) => { const e = document.querySelector(s); e?.focus(); e?.select?.(); return !!e; }, [selector], COLD_MS);
-      if (!ok) throw new LoginNeeded(`Giriş formunda "${selector}" alanı yok. Ayardaki auth.form seçicilerini düzelt.`);
+    for (const [which, value, name] of [['user', who.user, 'kullanıcı adı'], ['pass', who.pass, 'şifre']]) {
+      let ok = await field(which);
+      for (let i = 0; i < 20 && !ok; i++) { await sleep(250); ok = await field(which); }
+      if (!ok) throw new LoginNeeded(`Giriş sayfasında ${name} alanı bulunamadı${f[which] ? ` ("${f[which]}")` : ''}. Ayara auth.form.${which} ile doğru seçiciyi yaz.`);
       await tab.send('Input.insertText', { text: value });
     }
-    const ok = await tab.eval((s) => { const e = document.querySelector(s); e?.click(); return !!e; }, [f.submit], COLD_MS);
-    if (!ok) throw new LoginNeeded(`Giriş formunda "${f.submit}" düğmesi yok. Ayardaki auth.form seçicilerini düzelt.`);
+    if (!(await field('submit'))) {
+      if (f.submit) throw new LoginNeeded(`Giriş formunda "${f.submit}" düğmesi yok. Ayardaki auth.form.submit seçicisini düzelt.`);
+      await field('pass');
+      for (const type of ['keyDown', 'keyUp']) await tab.send('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, ...(type === 'keyDown' && { text: '\r' }) });
+    }
     for (let i = 0; i < 100; i++) {
       await sleep(150);
       if (!(await onLoginPage(cfg, tab).catch(() => true))) {
         await tab.settle();
-        return saveState(cfg, tab);
+        if (await isLoggedIn(cfg, tab)) return saveState(cfg, tab);
+        throw new LoginNeeded('Giriş yapıldı ama oturum açılmadı. Sistem SMS kodu gibi ek bir adım istiyor olabilir.');
       }
     }
-    throw new LoginNeeded('Test kullanıcısıyla giriş yapılamadı. Kullanıcı kilitlenmiş ya da şifre değişmiş olabilir.');
+    throw new LoginNeeded(`Giriş yapılamadı. Bilgi buradan okundu: ${who.from}. Şifre değişmiş ya da kullanıcı kilitlenmiş olabilir.`);
   } finally {
     tab.allowWrites = false;
   }

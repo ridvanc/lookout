@@ -1,6 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { formLogin, isLoggedIn, loadState, LoginNeeded, manualLogin, onLoginPage, restoreCookies, saveState } from './lib/auth.mjs';
+import { askForFile, credentials, formLogin, isLoggedIn, loadState, LoginNeeded, manualLogin, onLoginPage, restoreCookies, saveState } from './lib/auth.mjs';
 import { BrowserError, launch, sleep } from './lib/chrome.mjs';
 import { detailStep } from './lib/detail-checks.mjs';
 import { listDetails, walkDetails } from './lib/details.mjs';
@@ -344,15 +344,21 @@ async function openSession(cfg, { allowLogin, log }) {
     await restoreCookies(chrome, state);
     let tab = await Tab.open(chrome, cfg, state);
     if (!(await isLoggedIn(cfg, tab))) {
-      if (cfg.auth.type === 'form') state = await formLogin(cfg, tab);
-      else {
-        if (!allowLogin) throw new LoginNeeded('Oturum kapalı.');
+      const who = credentials(cfg);
+      let problem = askForFile(cfg);
+      state = who && (await formLogin(cfg, tab, who).catch((e) => {
+        if (!(e instanceof LoginNeeded)) throw e;
+        problem = e.message;
+      }));
+      if (!state) {
+        if (cfg.auth.type === 'form' || !allowLogin) throw new LoginNeeded(problem);
+        log(problem);
         await chrome.close();
         state = await manualLogin(cfg, log);
         chrome = await launch({ ...cfg.launch, headless: true });
         await restoreCookies(chrome, state);
         tab = await Tab.open(chrome, cfg, state);
-        if (!(await isLoggedIn(cfg, tab))) throw new LoginNeeded('Giriş yapıldı ama oturum taramaya taşınamadı. Ayara auth.form ile test kullanıcısı ekle.');
+        if (!(await isLoggedIn(cfg, tab))) throw new LoginNeeded('Giriş yapıldı ama oturum taramaya taşınamadı. Kullanıcı adını ve şifreyi giris.json dosyasına yaz, lookout kendisi girsin.');
       }
     }
     return { chrome, state, tab };

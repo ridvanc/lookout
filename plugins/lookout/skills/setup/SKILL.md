@@ -18,9 +18,9 @@ Bulamadıklarını tek seferde sor:
 
 - Hangi ortam taranacak? Test ya da staging öner. Canlı da olur, tarama veri değiştirmez, ama yük bindirir.
 - Loglara nasıl ulaşılıyor? Dosya, `kubectl`, `docker`, Elasticsearch, Loki. Okuma izni varsa canlı ortamın logunu öner, ekranlar testte taransa bile: gerçek kullanıcının yaşadığı hata yalnız orada görünür. Kaynağın adına ortamı yaz, ör. `api-canli`.
-- Giriş nasıl? Test kullanıcısı varsa kontrol her sabah kendiliğinden çalışır. Yoksa oturum düştükçe geliştirici açılan pencerede giriş yapar.
+- Giriş nasıl? Kullanıcı adı ve şifreyle giriliyorsa kontrol her sabah kendisi girer. SMS kodu gibi ek adım varsa oturum düştükçe geliştirici açılan pencerede giriş yapar.
 
-Şifre ve token isteme, dosyaya yazma. Ayar yalnız ortam değişkeninin adını tutar.
+Şifre ve token isteme, dosyaya yazma. Giriş bilgisi her geliştiricinin kendi `~/.lookout/giris.json` dosyasında durur. Script ilk çalıştırmada boş satırını ekler; kullanıcıya yolu söyle, kendisi doldursun. O dosyayı açma, içeriğini okuma: şifre sohbete girer.
 
 ## 2. Ayarı yaz
 
@@ -87,4 +87,4 @@ Ekipteki herkes aynı kontrolü çalıştırabilsin diye plugin'i projeye tanıt
 
 Projeyi açan geliştiriciye Claude Code plugin'i kurmayı kendisi önerir.
 
-Kullanıcıya özetle: kaç ekran, hangi log kaynakları, ne kadar sürdü, neye bakılamıyor, diğer geliştiricilerin kendi bilgisayarında ne tanımlaması gerekiyor (test kullanıcısının ortam değişkenleri, farklıysa `ayar.yerel.json`). `.lookout/ayar.json`, `.lookout/ekranlar.json`, `.lookout/.gitignore` ve `.claude/settings.json` depoya girecek; commit için onay al.
+Kullanıcıya özetle: kaç ekran, hangi log kaynakları, ne kadar sürdü, neye bakılamıyor, diğer geliştiricilerin kendi bilgisayarında ne tanımlaması gerekiyor (`~/.lookout/giris.json` içindeki kullanıcı adı ve şifre, farklıysa `ayar.yerel.json`). `.lookout/ayar.json`, `.lookout/ekranlar.json`, `.lookout/.gitignore` ve `.claude/settings.json` depoya girecek; commit için onay al.

@@ -46,7 +46,15 @@ Node 22 or later, and Chrome or Edge. No other packages are installed.
 
 Setup runs in parts of 100 screens, and each part gives its own report. Type `/lookout:setup devam` for the next part. If you don't, the daily `/lookout:check` still covers 100 more screens each morning. Until setup is complete the morning check can take up to 20 minutes; after that, the time spent on details drops to 3 minutes.
 
-**2. Other developers.** Pull the repository and open the project in Claude Code, accept the offer to install the plugin, then type `/lookout:check`. If no offer appears, type the first two commands above. They do not run setup again. If a test user is configured, each developer defines the environment variables named in `ayar.json` for its name and password. If the backend repository is in a different folder, they write its path to `.lookout/ayar.yerel.json`, which is not committed.
+**2. Other developers.** Pull the repository and open the project in Claude Code, accept the offer to install the plugin, then type `/lookout:check`. If no offer appears, type the first two commands above. They do not run setup again. Each developer writes their login once to their own `~/.lookout/giris.json`. If the backend repository is in a different folder, they write its path to `.lookout/ayar.yerel.json`, which is not committed.
+
+**Login.** The first run creates `~/.lookout/giris.json`. Fill in your user name and password once, and lookout signs in by itself when the session expires:
+
+```json
+{ "test.sirket.local": { "user": "", "pass": "" } }
+```
+
+If you leave it empty, a browser window opens and you sign in yourself.
 
 **3. Other projects.** The plugin is installed once per computer. In each project, only `/lookout:setup` is needed.
 
@@ -71,7 +79,7 @@ The team setting added by setup:
 ## Safety
 
 - The scan opens screens and tabs. If it cannot learn the address of a detail screen from a link, it clicks the first row of the list. To reach details it clicks buttons named like detail, view, inspect or history, table rows, accordions and ⋮ menus, never save, delete or approve. It saves no files to your computer. PUT, PATCH and DELETE requests are blocked before they leave the browser. POST is not blocked, because many systems use it for searching.
-- Passwords are never written to a file. The session is kept under `~/.lookout/`, readable only by the user.
+- The login and the session are kept under `~/.lookout/`, outside the project and readable only by you. The password in `giris.json` is plain text: use a test user, not a password you use elsewhere. It is never written to reports or output, and is used only on the login page of the server named next to it.
 - Passwords, tokens, national ID numbers, IBANs, card numbers, phone numbers and e-mail addresses are masked in log samples. Screenshots are not masked.
 - Log commands are run from `.lookout/ayar.json`. Review changes to that file as you would review code.
 

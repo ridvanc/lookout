@@ -44,7 +44,15 @@ Node 22 ya da üstü ve Chrome ya da Edge. Başka paket kurulmaz.
 
 Kurulum 100'er ekranlık parçalarla ilerler, her parça kendi raporunu verir. Sıradaki parça için `/lookout:setup devam` yazın. Yazmasanız da her sabahki `/lookout:check` 100 ekran daha ilerletir. Kurulum sürerken sabah kontrolü 20 dakikayı bulabilir, kurulum bitince detaylara ayrılan süre 3 dakikaya iner.
 
-**2. Diğer geliştiriciler.** Depoyu güncelleyip projeyi Claude Code'da açar. Plugin'i kurma önerisini kabul eder, `/lookout:check` yazar. Öneri çıkmazsa yukarıdaki ilk iki komutu yazar. Setup'ı tekrar çalıştırmaz. Test kullanıcısı ayarlandıysa adı ve şifresi için `ayar.json` içinde adı geçen ortam değişkenlerini kendi bilgisayarında tanımlar. Backend deposu başka klasördeyse yolunu `.lookout/ayar.yerel.json` dosyasına yazar, bu dosya depoya girmez.
+**2. Diğer geliştiriciler.** Depoyu güncelleyip projeyi Claude Code'da açar. Plugin'i kurma önerisini kabul eder, `/lookout:check` yazar. Öneri çıkmazsa yukarıdaki ilk iki komutu yazar. Setup'ı tekrar çalıştırmaz. Giriş bilgisini bir kez kendi `~/.lookout/giris.json` dosyasına yazar. Backend deposu başka klasördeyse yolunu `.lookout/ayar.yerel.json` dosyasına yazar, bu dosya depoya girmez.
+
+**Giriş bilgisi.** İlk çalıştırma `~/.lookout/giris.json` dosyasını oluşturur. Kullanıcı adınızı ve şifrenizi bir kez yazın, oturum düşünce lookout kendisi girer:
+
+```json
+{ "test.sirket.local": { "user": "", "pass": "" } }
+```
+
+Boş bırakırsanız tarayıcı penceresi açılır, girişi siz yaparsınız.
 
 **3. Başka projeler.** Plugin bilgisayara bir kez kurulur. Her projede yalnız `/lookout:setup` çalıştırılır.
 
@@ -69,7 +77,7 @@ Setup'ın eklediği ekip ayarı şudur:
 ## Güvenlik
 
 - Tarama ekranlarda gezer, sekmeleri açar. Detay ekranının adresini bağlantıdan öğrenemezse listedeki ilk satıra tıklar. Detay ararken adı detay, görüntüle, incele, geçmiş gibi olan düğmelere, satırlara, akordeonlara ve ⋮ menüsüne basar; kaydet, sil, onayla gibi düğmelere basmaz. Bilgisayara dosya indirmez. PUT, PATCH ve DELETE istekleri tarayıcıdan çıkmadan engellenir. POST engellenmez, çünkü birçok sistem aramayı POST ile yapar.
-- Şifre hiçbir dosyaya yazılmaz. Oturum `~/.lookout/` altında, yalnız kullanıcının okuyabileceği izinle durur.
+- Giriş bilgisi ve oturum proje klasöründe değil, `~/.lookout/` altında, yalnız sizin okuyabileceğiniz izinle durur. Şifre `giris.json` içinde düz metindir: test kullanıcısı kullanın, başka yerde kullandığınız şifreyi yazmayın. Şifre rapora ve çıktıya yazılmaz, yalnız yanında yazan sunucunun giriş sayfasında kullanılır.
 - Log örneklerinde şifre, token, TCKN, IBAN, kart, telefon ve e-posta maskelenir. Ekran görüntüleri maskelenmez.
 - Log komutları `.lookout/ayar.json` içinden çalışır. Bu dosyadaki değişikliği kod gibi inceleyin.
 

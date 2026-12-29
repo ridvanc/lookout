@@ -25,7 +25,7 @@ Komutu arka planda (`run_in_background`), sonuna başka komut eklemeden çalış
 |---|---|---|
 | 0 | Bitti | 2. adıma geç |
 | 2 | Ayar hatası | Mesajı aktar, ayarı düzelt |
-| 3 | Giriş gerekiyor | Loglar yine tarandı. Kullanıcıya açılan pencerede kendisinin giriş yapmasını söyle, tekrar çalıştır. Şifre isteme, şifre yazma |
+| 3 | Giriş gerekiyor | Loglar yine tarandı. Mesajı aktar. `~/.lookout/giris.json` dolu değilse kullanıcı oraya kullanıcı adını ve şifresini kendisi yazsın, bir daha sorulmaz; sonra tekrar çalıştır. Şifre isteme, şifre yazma, o dosyayı açma |
 | 4 | Sistem açılmıyor | Günün ilk haberi bu. Loglardan nedenini ara |
 | 5 | Tarayıcı açılmadı | Loglar yine tarandı. Bir kez daha çalıştır, yine olmazsa mesajı aktar |
 

@@ -47,16 +47,15 @@ export function loadConfig(root, overrides = {}) {
 
   if (!/^https?:\/\//.test(cfg.baseUrl ?? '')) throw new ConfigError('ayar.json içinde baseUrl eksik ya da http ile başlamıyor.');
   if (!['elle', 'form', 'yok'].includes(cfg.auth.type)) throw new ConfigError('auth.type "elle", "form" ya da "yok" olmalı.');
-  if (cfg.auth.type === 'form') {
-    for (const k of ['user', 'pass', 'submit', 'userEnv', 'passEnv']) if (!cfg.auth.form?.[k]) throw new ConfigError(`auth.form.${k} eksik.`);
-  }
   cfg.baseUrl = cfg.baseUrl.replace(/\/$/, '');
   if (cfg.env === 'prod') cfg.workers = Math.min(cfg.workers, 3);
 
   cfg.root = root;
   cfg.dir = dir;
   cfg.project ??= root.split(/[\\/]/).pop();
-  cfg.privateDir = join(process.env.LOOKOUT_HOME ?? join(homedir(), '.lookout'), `${cfg.project.replace(/[^\w-]+/g, '-')}-${hash(new URL(cfg.baseUrl).origin, 8)}`);
+  const home = process.env.LOOKOUT_HOME ?? join(homedir(), '.lookout');
+  cfg.loginFile = join(home, 'giris.json');
+  cfg.privateDir = join(home, `${cfg.project.replace(/[^\w-]+/g, '-')}-${hash(new URL(cfg.baseUrl).origin, 8)}`);
   cfg.launch = { chromePath: cfg.chromePath, profileDir: join(cfg.privateDir, 'profil'), viewport: cfg.viewport, extraArgs: cfg.chromeArgs, ignoreHttpsErrors: cfg.ignoreHttpsErrors };
   return cfg;
 }
