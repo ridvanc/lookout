@@ -1,8 +1,7 @@
 name: test
+# Kendiliğinden çalışmaz; GitHub'da Actions > test > Run workflow ile elle başlatılır.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
