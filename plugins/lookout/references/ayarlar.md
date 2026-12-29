@@ -33,7 +33,7 @@ Giriş bilgisi bu klasöre yazılmaz. Her geliştiricinin kendi `~/.lookout/giri
 | Alan | Varsayılan | Açıklama |
 |---|---|---|
 | `baseUrl` | zorunlu | Taranacak adres |
-| `env` | `test` | Raporda görünür. `prod` ise aynı anda en çok 3 sekme açılır |
+| `env` | `test` | Raporda görünür. `prod` ise aynı anda en çok 3 sekme açılır, yalnız adı detay, görüntüle gibi olan düğmelere basılır |
 | `repos` | `{}` | Nedeni ararken bakılacak depolar |
 | `auth.type` | `elle` | `elle`: `giris.json` doluysa kendisi girer, değilse geliştirici açılan pencerede giriş yapar. `form`: yalnız kendisi girer, pencere açmaz. `yok`: giriş yok |
 | `auth.form` | kendisi bulur | Giriş formundaki alanların seçicileri (`user`, `pass`, `submit`). Yalnız script alanları bulamazsa yaz |
@@ -44,7 +44,8 @@ Giriş bilgisi bu klasöre yazılmaz. Her geliştiricinin kendi `~/.lookout/giri
 | `budgetMinutes` | `5` | Ekran taramasının süresi. Yetişmeyen ekran ertesi gün ilk sıraya geçer |
 | `setupChunk` | `100` | Kurulum sürerken bir çalıştırmada kaç ekranın detaylarına inileceği |
 | `detailMinutes` | `3` | Kurulum bittikten sonra detaylara ayrılan süre. Dün detayında sorun çıkan ekran önce gelir, sonra en uzun süredir inilmeyenler. `0` detayları kapatır |
-| `detailWords` | `[]` | Projeye özel detay düğmesi adları, ör. `["Kart", "Ekstre"]`. Yalnız pencere açan düğmeleri yaz: script bunlara basar |
+| `allPopups` | `prod` dışında `true` | Pencere açabilecek her düğmeye basılır: Düzenle, Yeni, simge, kart, hücredeki bağlantı. Kaydet, sil, onayla, gönder gibi olanlara basılmaz. `false` ise yalnız adı detay, görüntüle, incele gibi olanlara basılır |
+| `detailWords` | `[]` | `allPopups` kapalıyken de basılacak düğme adları, ör. `["Kart", "Ekstre"]`. Yalnız pencere açan düğmeleri yaz |
 | `workers` | `5` | Aynı anda açılan sekme |
 | `thresholds.pageMs` | `5000` | Bundan uzun açılan ekran yavaş |
 | `thresholds.apiMs` | `2000` | Bundan uzun süren API çağrısı yavaş |
@@ -58,7 +59,7 @@ Giriş bilgisi bu klasöre yazılmaz. Her geliştiricinin kendi `~/.lookout/giri
 | `ignore` | `[]` | Susturulan bulgular: `{ "id", "reason", "until" }` ya da `{ "match", "screen", "reason", "until" }` |
 | `ignoreUrls` | `[]` | Hiç sayılmayacak istekler (regex): analitik, uzun yoklama |
 | `ignoreConsole` | `[]` | Sayılmayacak konsol mesajları (regex) |
-| `allowUrls` | `[]` | PUT, PATCH, DELETE olsa da izin verilecek istekler (regex). Yalnız veri değiştirmediğinden eminsen |
+| `allowUrls` | `[]` | Engellenmeyecek istekler (regex): PUT, PATCH, DELETE ve düğmeye basınca giden, okuma gibi görünmeyen POST. Yalnız veri değiştirmediğinden eminsen |
 | `spinnerSelector` | yok | Projeye özel yükleniyor göstergesi |
 | `ignoreHttpsErrors` | `false` | Kendi imzalı sertifikalı test ortamı |
 | `chromePath` | otomatik | Chrome ya da Edge yolu |

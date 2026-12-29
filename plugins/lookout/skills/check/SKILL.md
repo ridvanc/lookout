@@ -33,7 +33,7 @@ Komutu arka planda (`run_in_background`), sonuna başka komut eklemeden çalış
 
 Çıktıdaki `ÖZET:` dosyasını oku. Ayrıntı gerekirse aynı klasördeki `rapor.json` içinde ara; dosyanın tamamını okuma, büyüktür.
 
-`[detay Detay › Kalemler › Geçmiş]` bulgunun hangi düğmelerden geçilerek görüldüğünü söyler; kullanıcıya bu yolu olduğu gibi aktar. "Kurulum sürüyor" satırı varsa kaç ekranın kaldığını söyle; sonraki çalıştırma kendiliğinden devam eder.
+`[detay Detay › Kalemler › Geçmiş]` bulgunun hangi düğmelerden geçilerek görüldüğünü söyler; kullanıcıya bu yolu olduğu gibi aktar. "veri değiştirebilir diye engellendi" satırındaki adresleri projenin kodunda ara; yalnız okuyanları `allowUrls` için kullanıcıya öner, emin olmadığını önerme. "Kurulum sürüyor" satırı varsa kaç ekranın kaldığını söyle; sonraki çalıştırma kendiliğinden devam eder.
 
 Sonra `goz-kontrolu-*.jpg` resimlerine bak. Script'in ölçemediği şeyleri ara: üst üste binen kutu, dağınık form, karışık sıra, diğerlerine benzemeyen ekran. Şüpheli olanın büyük hâli `ekran/` klasöründe. Emin olmadığını bulgu diye yazma. Liste her gün döner, tüm sistem birkaç haftada gözden geçer.
 

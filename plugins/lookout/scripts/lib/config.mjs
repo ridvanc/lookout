@@ -17,6 +17,7 @@ const DEFAULTS = {
   setupChunk: 100,
   detailMinutes: 3,
   detailWords: [],
+  allPopups: undefined, // canlı ortam dışında açık
   thresholds: { pageMs: 5000, apiMs: 2000, logSlowMs: 3000 },
   auth: { type: 'elle', loginPattern: '/(login|signin|sign-in|giris|oturum-ac|auth|sso)([/?#]|$)', waitMinutes: 5 },
   repos: {},
@@ -48,6 +49,7 @@ export function loadConfig(root, overrides = {}) {
   if (!/^https?:\/\//.test(cfg.baseUrl ?? '')) throw new ConfigError('ayar.json içinde baseUrl eksik ya da http ile başlamıyor.');
   if (!['elle', 'form', 'yok'].includes(cfg.auth.type)) throw new ConfigError('auth.type "elle", "form" ya da "yok" olmalı.');
   cfg.baseUrl = cfg.baseUrl.replace(/\/$/, '');
+  cfg.allPopups ??= cfg.env !== 'prod';
   if (cfg.env === 'prod') cfg.workers = Math.min(cfg.workers, 3);
 
   cfg.root = root;

@@ -14,7 +14,7 @@ Reports and messages are in Turkish.
 
 **Appearance:** table headers that drift, disappear or get covered while scrolling, headers out of line with their columns, horizontal overflow, clipped or unreadable text, buttons that cannot be clicked, raw values such as `undefined` and `Invalid Date`, untranslated text keys.
 
-**Details:** opens the detail buttons, clickable rows, accordions and ⋮ menus on every screen, then the details inside each window it opened, and so on until nothing new is left. An error at the bottom is reported with its path, such as `Detay › Kalemler › Geçmiş`. A detail button that opens nothing is reported too.
+**Details:** opens the popups and drawers on every screen, whether the button says Detail, Edit or New. It also clicks icons, cards, rows, record numbers in cells, accordions and ⋮ menus, then the details inside each window it opened, and so on until nothing new is left. An error at the bottom is reported with its path, such as `Detay › Kalemler › Geçmiş`. A detail button that opens nothing is reported too.
 
 **Data:** an audit log that comes back empty, a table that stays empty although the API returned rows, a screen that had data yesterday and has none today.
 
@@ -78,7 +78,9 @@ The team setting added by setup:
 
 ## Safety
 
-- The scan opens screens and tabs. If it cannot learn the address of a detail screen from a link, it clicks the first row of the list. To reach details it clicks buttons named like detail, view, inspect or history, table rows, accordions and ⋮ menus, never save, delete or approve. It saves no files to your computer. PUT, PATCH and DELETE requests are blocked before they leave the browser. POST is not blocked, because many systems use it for searching.
+- The scan opens screens and tabs. If it cannot learn the address of a detail screen from a link, it clicks the first row of the list. To find popups it clicks buttons, icons, cards, rows and menus, but never those whose name or icon says save, delete, approve or send. It looks at the form behind Edit and New, then closes it without saving. It saves no files to your computer.
+- PUT, PATCH and DELETE requests are blocked before they leave the browser. POST is not blocked while a screen loads, because many systems use it for searching. After a click on a button whose purpose is not clear from its name, a POST is also blocked unless its address looks like a read; the blocked addresses are listed in the report.
+- This relies on names, so it is not a guarantee. Run it against a test environment. With `env` set to `prod`, only buttons named like detail, view or inspect are clicked.
 - The login and the session are kept under `~/.lookout/`, outside the project and readable only by you. The password in `giris.json` is plain text: use a test user, not a password you use elsewhere. It is never written to reports or output, and is used only on the login page of the server named next to it.
 - Passwords, tokens, national ID numbers, IBANs, card numbers, phone numbers and e-mail addresses are masked in log samples. Screenshots are not masked.
 - Log commands are run from `.lookout/ayar.json`. Review changes to that file as you would review code.

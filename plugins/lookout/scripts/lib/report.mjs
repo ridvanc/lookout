@@ -16,6 +16,8 @@ export function coverage(d) {
   if (ui?.skipped?.length) out.push(`${ui.skipped.length} ekrana süre yetmedi, sonraki kontrolde ilk sırada: ${short(ui.skipped, 6)}`);
   if (ui?.unresolved?.length) out.push(`${ui.unresolved.length} detay ekranı için örnek kayıt bulunamadı: ${short(ui.unresolved, 6)}`);
   if (ui?.unknown?.length) out.push(`Listede olmayan ${ui.unknown.length} adrese bakılmadı: ${short(ui.unknown, 6)}`);
+  const guarded = [...new Set((ui?.results ?? []).flatMap((r) => r.guarded ?? []))];
+  if (guarded.length) out.push(`Düğmeye basınca giden ${guarded.length} istek veri değiştirebilir diye engellendi, arkasındaki pencere açılmamış ya da eksik olabilir: ${short(guarded, 6)}. Yalnız okuyorsa ayardaki allowUrls listesine ekle.`);
   if (d.routesChanged) out.push('Yönlendirme dosyaları değişmiş, menüde görünmeyen yeni ekran olabilir.');
   if (logs && !logs.sources.length) out.push('Log kaynağı tanımlı değil, loglara bakılmadı.');
   if (logs?.groups.length >= 200) out.push('Logda 200\'den fazla farklı sorun var, yalnız en sık görülen 200 tanesi alındı.');

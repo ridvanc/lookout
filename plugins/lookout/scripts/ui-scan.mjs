@@ -165,6 +165,7 @@ const addLinks = (cfg, res, page) => {
   res.links = [...new Set([...res.links, ...appLinks(cfg, page.links)])];
   res.rowLinks = [...new Set([...(res.rowLinks ?? []), ...appLinks(cfg, page.rowLinks)])];
 };
+const idleOf = (ctx, path) => new Set(ctx.history[path]?.idle);
 const targetOf = (screen) => screen.start ?? screen.resolved ?? screen.path;
 
 /** Ekranı açar, ayardaki adımları uygular. */
@@ -212,7 +213,8 @@ async function scanScreen(ctx, tab, screen) {
     if (!ctx.isRecheck) Object.assign(res, await ctx.tool.eval(thumbnail, ['data:image/jpeg;base64,' + shot.toString('base64')]));
 
     const wantDetails = !ctx.isRecheck && screen.details !== false;
-    if (wantDetails) res.todo = await listDetails(tab, cfg, 0);
+    const idle = idleOf(ctx, screen.path);
+    if (wantDetails) res.todo = await listDetails(tab, cfg, 0, [], idle);
     if (screen.tabs !== false) {
       const seen = [];
       while (seen.length < 40 && res.tabs.length < cfg.maxTabs && Date.now() - started < 45000) {
@@ -226,7 +228,7 @@ async function scanScreen(ctx, tab, screen) {
         res.tabs.push(next.tab);
         tab.lastActivity = Date.now();
         addLinks(cfg, res, (await inspect(ctx, tab, screen, await tab.settle(), res, next.tab)).page);
-        if (wantDetails) res.todo.push(...(await listDetails(tab, cfg, 1, [{ type: 'base-tab', key: next.tab, label: next.tab, before: res.tabs.slice(0, -1) }])));
+        if (wantDetails) res.todo.push(...(await listDetails(tab, cfg, 1, [{ type: 'base-tab', key: next.tab, label: next.tab, before: res.tabs.slice(0, -1) }], idle)));
       }
     }
   } catch (e) {
@@ -435,7 +437,7 @@ async function drillDetails(ctx, queue, results, history, perScreen, log) {
         },
       };
       try {
-        await walkDetails({ cfg: ctx.cfg, holder, res, from: history[screen.path]?.detailFrom ?? 0, until: () => Math.min(end, ctx.deadline), tools });
+        await walkDetails({ cfg: ctx.cfg, holder, res, from: history[screen.path]?.detailFrom ?? 0, idle: idleOf(ctx, screen.path), until: () => Math.min(end, ctx.deadline), tools });
       } catch (e) {
         if (ctx.chrome.cdp.closed) { ctx.aborted = 'Tarayıcı beklenmedik şekilde kapandı'; break; }
         if (e.code !== 'LOGIN') throw e;
@@ -494,7 +496,7 @@ export async function scanUi({ cfg, screens, outDir, deadline, known = screens, 
   const { chrome, state, tab } = session;
   // Bütçenin bir kısmı tekrar bakışa kalsın. Giriş için beklenen süre bütçeden sayılmaz.
   const budget = deadline - t0;
-  const ctx = { cfg, chrome, state, outDir, tallShots, home: cfg.baseUrl + (cfg.auth.checkPath ?? '/') };
+  const ctx = { history, cfg, chrome, state, outDir, tallShots, home: cfg.baseUrl + (cfg.auth.checkPath ?? '/') };
   const tool = Tab.open(chrome, { ...cfg, viewport: { width: 1440, height: 1020 } }, null).then((t) => t.warmUp());
   const spare = Array.from({ length: Math.min(cfg.workers, screens.length) - 1 }, () => openTab(ctx));
   ctx.pool = [tab, ...(await Promise.all(spare))];

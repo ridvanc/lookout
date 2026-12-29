@@ -16,6 +16,9 @@ const { renderHtml, renderSummary } = await import('./lib/report.mjs');
 const { discover, scanUi } = await import('./ui-scan.mjs');
 const { parseSince, scanLogs } = await import('./log-scan.mjs');
 
+// Detaylarda basılan düğmelerin kapsamı değişince artırılır; ekranlara parça parça baştan bakılır.
+const DETAIL_VERSION = 2;
+
 const HELP = `Kullanım: node run.mjs [seçenekler]
   --only /a,/b       yalnız bu ekranlar (düzeltme sonrası doğrulama; geçmişi değiştirmez)
   --base-url URL     başka adreste dene, ör. http://localhost:4200
@@ -73,6 +76,17 @@ async function main() {
   const sameTarget = !state.baseUrl || state.baseUrl === cfg.baseUrl;
   if (!sameTarget && !partial) state = { screens: {}, open: {} };
 
+  // İzin verilen istekler değişince dün açılmayan pencere bugün açılabilir.
+  const allowed = cfg.allowUrls.join('\n');
+  const retry = (state.allowed ?? '') !== allowed;
+  if (retry) state = { ...state, allowed };
+  for (const s of Object.values(state.screens)) {
+    // Daha az düğmeye basan eski sürümün baktığı ekrana baştan bakılır.
+    if (s.setupAt && s.setupV !== DETAIL_VERSION) for (const k of ['setupAt', 'detailAt', 'detailFrom', 'idle', 'idleAt']) delete s[k];
+    // Bir şey açmayan düğmeler ayda bir yeniden denenir.
+    if (retry || now - Date.parse(s.idleAt ?? now) > 30 * 86400e3) for (const k of ['idle', 'idleAt']) delete s[k];
+  }
+
   // Kurulum parça parça ilerler: detayına bir kez bile inilmemiş ekran kaldıkça her çalıştırma sıradakileri alır.
   const isLeft = (s) => !state.screens[s.path]?.setupAt;
   const left = screens.filter(isLeft).length;
@@ -125,9 +139,10 @@ async function main() {
     const { groups, silenced, fixed, next } = analyze({ cfg, ui, logs, state, now, partial });
     let setup = null;
     if (ui?.ok && !partial && details.minutes) {
+      const done = (p) => { (next.screens[p] ??= {}).setupAt ??= now.toISOString(); next.screens[p].setupV = DETAIL_VERSION; };
       // Açılamayan ya da örnek kaydı olmayan ekran kurulumu bekletmez, raporda zaten yazar.
-      for (const r of ui.results) if (r.detailsDone || !r.todo) next.screens[r.path].setupAt ??= now.toISOString();
-      for (const p of ui.unresolved) (next.screens[p] ??= {}).setupAt ??= now.toISOString();
+      for (const r of ui.results) if (r.detailsDone || !r.todo) done(r.path);
+      for (const p of ui.unresolved) done(p);
       if (left || added.length) setup = { total: listed.length, left: listed.filter((s) => !next.screens[s.path]?.setupAt).length, chunk: cfg.setupChunk };
     }
     let visual = null;

@@ -12,7 +12,7 @@ Sorunu kullanıcı arayıp söylemeden önce bulmak için bir Claude Code plugin
 
 **Görünüm:** kaydırınca kayan, kaybolan ya da üstü örtülen tablo başlığı, kolonla hizasız başlık, yatay taşma, kesik ya da okunmayan yazı, tıklanamayan düğme, `undefined` ve `Invalid Date` gibi ham değerler, çevrilmemiş metin.
 
-**Detaylar:** her ekrandaki detay düğmesini, tıklanan satırı, akordeonu ve ⋮ menüsünü açar. Açılan pencerenin içindeki detayları da, onların içindekileri de açar; yeni bir şey kalmayana kadar iner. En dipteki hatayı `Detay › Kalemler › Geçmiş` gibi yoluyla yazar. Basınca hiçbir şey açmayan detay düğmesini de bildirir.
+**Detaylar:** her ekrandaki popup'ı ve yandan açılan paneli (drawer) açar. Adı Detay olsun, Düzenle ya da Yeni olsun fark etmez; simgeye, karta, satıra, hücredeki kayıt numarasına, akordeona ve ⋮ menüsüne de basar. Açılan pencerenin içindeki detayları da, onların içindekileri de açar; yeni bir şey kalmayana kadar iner. En dipteki hatayı `Detay › Kalemler › Geçmiş` gibi yoluyla yazar. Basınca hiçbir şey açmayan detay düğmesini de bildirir.
 
 **Veri:** boş gelen denetim kaydı, API kayıt döndürdüğü hâlde boş kalan tablo, dün dolu bugün boş ekran, çöken ekran, "Sayfa bulunamadı"ya çıkan bağlantı.
 
@@ -76,7 +76,9 @@ Setup'ın eklediği ekip ayarı şudur:
 
 ## Güvenlik
 
-- Tarama ekranlarda gezer, sekmeleri açar. Detay ekranının adresini bağlantıdan öğrenemezse listedeki ilk satıra tıklar. Detay ararken adı detay, görüntüle, incele, geçmiş gibi olan düğmelere, satırlara, akordeonlara ve ⋮ menüsüne basar; kaydet, sil, onayla gibi düğmelere basmaz. Bilgisayara dosya indirmez. PUT, PATCH ve DELETE istekleri tarayıcıdan çıkmadan engellenir. POST engellenmez, çünkü birçok sistem aramayı POST ile yapar.
+- Tarama ekranlarda gezer, sekmeleri açar. Detay ekranının adresini bağlantıdan öğrenemezse listedeki ilk satıra tıklar. Popup ararken düğmelere, simgelere, kartlara, satırlara ve menülere basar; adı ya da simgesi kaydet, sil, onayla, gönder gibi olanlara basmaz. Düzenle ve Yeni düğmelerinin açtığı forma bakar, kaydetmeden kapatır. Bilgisayara dosya indirmez.
+- PUT, PATCH ve DELETE istekleri tarayıcıdan çıkmadan engellenir. POST ekran açılırken engellenmez, çünkü birçok sistem aramayı POST ile yapar. Ne yaptığı adından belli olmayan bir düğmeye basınca, adresi okuma gibi görünmeyen POST da engellenir; engellenen adresler raporda yazar.
+- Bu ayrım adlara bakar, kesin değildir. Test ortamında çalıştırın. `env` ayarı `prod` ise yalnız adı detay, görüntüle, incele gibi olan düğmelere basılır.
 - Giriş bilgisi ve oturum proje klasöründe değil, `~/.lookout/` altında, yalnız sizin okuyabileceğiniz izinle durur. Şifre `giris.json` içinde düz metindir: test kullanıcısı kullanın, başka yerde kullandığınız şifreyi yazmayın. Şifre rapora ve çıktıya yazılmaz, yalnız yanında yazan sunucunun giriş sayfasında kullanılır.
 - Log örneklerinde şifre, token, TCKN, IBAN, kart, telefon ve e-posta maskelenir. Ekran görüntüleri maskelenmez.
 - Log komutları `.lookout/ayar.json` içinden çalışır. Bu dosyadaki değişikliği kod gibi inceleyin.

@@ -6,6 +6,18 @@ const STREAM_URL = /\/(signalr|hubs?|sockjs|socket\.io|sse|event-?stream)(\/|\?|
 
 export const isWrite = (method) => ['PUT', 'PATCH', 'DELETE'].includes(method);
 
+const READS = /^(search|list|filter|query|get|find|fetch|load|read|lookup|select|grid|page|paged|paging|count|check|detail|details|view|show|report|options|autocomplete|graphql|odata|log|logs|track|telemetry|analytics|collect|envelope|metrics|events?|negotiate|ara|arama|liste|listele|listesi|getir|getirme|sorgu|sorgula|sorgulama|bul|detay|detayi|rapor|oku|goster|görüntüle)$/;
+const WRITES = /^(save|create|add|insert|update|upsert|delete|remove|send|submit|approve|reject|cancel|process|execute|run|start|stop|close|sync|set|post|import|upload|generate|assign|complete|confirm|publish|pay|lock|unlock|copy|move|archive|reset|notify|(kaydet|ekle|olustur|oluştur|guncelle|güncelle|gonder|gönder|onayla|reddet|calistir|çalıştır|baslat|başlat|kapat|aktar|hesapla|tamamla|yukle|yükle|degistir|değiştir)(me|ma)?|sil|silme|onay|iptal|isle|işle|ata)$/;
+
+/** POST isteği yalnız okuyor mu? Adresteki kelimelere, GraphQL'de sorgunun kendisine bakar. */
+export function readsOnly({ url, postData }) {
+  if (/graphql/i.test(url)) return !/"query"\s*:\s*"\s*mutation\b/.test(postData ?? '');
+  let path = url;
+  try { path = decodeURIComponent(new URL(url).pathname); } catch {}
+  const words = path.replace(/([a-zçğıöşü])([A-ZÇĞİÖŞÜ])/g, '$1 $2').toLowerCase().split(/[^a-zçğıöşü]+/);
+  return STREAM_URL.test(url) || (words.some((w) => READS.test(w)) && !words.some((w) => WRITES.test(w)));
+}
+
 /** Adresteki değişken parçaları (id, uuid) sadeleştirir; aynı uç aynı isimle gruplanır. */
 export function normalizePath(url) {
   let p = url;
@@ -62,6 +74,9 @@ export class Tab {
     this.requests = new Map();
     this.errors = [];
     this.blocked = [];
+    this.guarded = [];
+    this.strict = false; // ne yaptığı bilinmeyen düğme: okuduğu belli olmayan POST da geçmez
+    this.clicked = false;
     this.dialogs = [];
     this.loaded = false;
     this.crashed = false;
@@ -76,9 +91,13 @@ export class Tab {
     switch (m) {
       case 'Fetch.requestPaused': {
         const { method, url } = p.request;
-        const deny = !this.allowWrites && (isWrite(method) || (p.resourceType === 'Document' && method !== 'GET')) && !this.cfg.allowUrls.some((s) => new RegExp(s, 'i').test(url));
+        const known = (this.chrome.readPosts ??= new Set()); // ekranın kendisi açılırken de atılan POST okuma sayılır
+        const path = normalizePath(url);
+        if (method === 'POST' && !this.clicked && p.resourceType !== 'Document') known.add(path);
+        const unsure = this.strict && method === 'POST' && !known.has(path) && !readsOnly(p.request);
+        const deny = !this.allowWrites && (unsure || isWrite(method) || (p.resourceType === 'Document' && method !== 'GET')) && !this.cfg.allowUrls.some((s) => new RegExp(s, 'i').test(url));
         if (deny) {
-          this.blocked.push({ method, url: normalizePath(url) });
+          (this.strict ? this.guarded : this.blocked).push({ method, url: normalizePath(url) });
           this.send('Fetch.failRequest', { requestId: p.requestId, errorReason: 'BlockedByClient' }).catch(() => {});
         } else this.send('Fetch.continueRequest', { requestId: p.requestId }).catch(() => {});
         break;

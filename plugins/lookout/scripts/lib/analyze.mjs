@@ -198,7 +198,7 @@ export function analyze({ cfg, ui, logs, state, now, partial }) {
   for (const r of results) {
     const p = screens[r.path] ?? {};
     const broken = r.findings.some((f) => HARD.has(f.kind));
-    screens[r.path] = { ...p, scannedAt: now.toISOString(), ...(!broken && { rows: r.rows, hash: r.hash, loads: [...(p.loads ?? []), r.loadMs].slice(-10) }), ...(r.detailsDone && { detailAt: now.toISOString() }), ...(r.todo && { detailFrom: r.detailFrom ?? p.detailFrom ?? 0 }) };
+    screens[r.path] = { ...p, scannedAt: now.toISOString(), ...(!broken && { rows: r.rows, hash: r.hash, loads: [...(p.loads ?? []), r.loadMs].slice(-10) }), ...(r.detailsDone && { detailAt: now.toISOString() }), ...(r.idle && { idle: [...new Set([...(p.idle ?? []), ...r.idle])], idleAt: p.idleAt ?? now.toISOString() }), ...(r.todo && { detailFrom: r.detailFrom ?? p.detailFrom ?? 0 }) };
   }
   return { groups, silenced, fixed, next: { ...state, version: 1, screens, open } };
 }
