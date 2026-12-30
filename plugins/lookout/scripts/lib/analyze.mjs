@@ -91,7 +91,7 @@ function historyFindings(r, prev) {
   if (!prev || r.findings.some((f) => HARD.has(f.kind))) return;
   if (prev.rows > 0 && r.rows === 0 && r.hasGrid) {
     r.findings = r.findings.filter((f) => f.kind !== 'empty_expected');
-    r.findings.push({ kind: 'rows_lost', sig: '', detail: `Son kontrolde kayıt vardı (${prev.rows} satır), bugün boş` });
+    r.findings.push({ kind: 'rows_lost', sig: '', detail: `Önceden kayıt vardı (${prev.rows} satır), bugün boş` });
   }
   const usual = prev.loads?.length >= 3 ? median(prev.loads) : null;
   if (usual && r.loadMs > usual * 2 && r.loadMs - usual > 1500 && !r.findings.some((f) => f.kind.startsWith('slow'))) {
@@ -202,7 +202,9 @@ export function analyze({ cfg, ui, logs, state, now, partial, narrow = false }) 
   for (const r of results) {
     const p = screens[r.path] ?? {};
     const broken = r.findings.some((f) => HARD.has(f.kind));
-    screens[r.path] = { ...p, scannedAt: now.toISOString(), ...(!broken && { rows: r.rows, hash: r.hash, loads: [...(p.loads ?? []), r.loadMs].slice(-10) }), ...(r.detailsDone && { detailAt: now.toISOString() }), ...(r.idle && { idle: [...new Set([...(p.idle ?? []), ...r.idle])], idleAt: p.idleAt ?? now.toISOString() }), ...(r.todo && { detailFrom: r.detailFrom ?? p.detailFrom ?? 0 }) };
+    // Boş kalan ekranın eski satır sayısı saklanır; yoksa 0 olağan sayılır, bulgu ertesi gün düzelmiş görünür.
+    const lost = r.findings.some((f) => f.kind === 'rows_lost');
+    screens[r.path] = { ...p, scannedAt: now.toISOString(), ...(!broken && { rows: lost ? p.rows : r.rows, hash: r.hash, loads: [...(p.loads ?? []), r.loadMs].slice(-10) }), ...(r.detailsDone && { detailAt: now.toISOString() }), ...(r.idle && { idle: [...new Set([...(p.idle ?? []), ...r.idle])], idleAt: p.idleAt ?? now.toISOString() }), ...(r.todo && { detailFrom: r.detailFrom ?? p.detailFrom ?? 0 }) };
   }
   return { groups, silenced, fixed, next: { ...state, version: 1, screens, open } };
 }

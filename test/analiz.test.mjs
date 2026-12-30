@@ -52,6 +52,18 @@ test('dün dolu bugün boş ekran yakalanır', () => {
   assert.deepEqual(two.groups.map((g) => g.kind), ['rows_lost']);
 });
 
+test('boş kalan ekran sonraki kontrolde düzelmiş sayılmaz, kayıt gelince sayılır', () => {
+  const one = go([screen('/a', { rows: 25 })], { day: '2026-12-27' });
+  const two = go([screen('/a', { rows: 0 })], { state: one.next, day: '2026-12-28' });
+  const three = go([screen('/a', { rows: 0 })], { state: two.next });
+  assert.deepEqual(three.groups.map((g) => [g.kind, g.status, g.since]), [['rows_lost', 'devam', '2026-12-28']]);
+  assert.deepEqual(three.fixed, []);
+  const four = go([screen('/a', { rows: 3 })], { state: three.next, day: '2026-12-30' });
+  assert.equal(four.groups.length, 0);
+  assert.equal(four.fixed.length, 1);
+  assert.equal(four.next.screens['/a'].rows, 3);
+});
+
 test('normalinden yavaş ekran üç ölçümden sonra fark edilir', () => {
   const state = { open: {}, screens: { '/a': { loads: [900, 1000, 1100] } } };
   assert.deepEqual(go([screen('/a', { loadMs: 3200 })], { state }).groups.map((g) => g.kind), ['slower']);
