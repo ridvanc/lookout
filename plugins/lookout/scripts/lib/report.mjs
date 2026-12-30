@@ -45,11 +45,14 @@ const setupLine = (s) => (s.left
   ? `Kurulum sürüyor: ${s.total} ekranın ${s.total - s.left} tanesinin detaylarına inildi. Kalan ${s.left} ekrana sonraki çalıştırmalarda ${s.chunk}'er ${s.chunk}'er bakılacak.`
   : `Kurulum bitti: ${s.total} ekranın hepsinin detaylarına inildi.`);
 
+const skippedLine = (n) => `Bugün daha önce bakılan ${n} ekrana yeniden bakılmadı; onların bulguları günün önceki raporunda. Hepsine baştan bakmak için: --all`;
+
 /** Claude'un okuyacağı kısa özet. */
 export function renderSummary(d) {
   const L = [`# Lookout: ${d.project} (${d.env})`, `${stamp(d.now)} · ${headline(d)}`];
   if (d.logs) L.push(`Log aralığı: ${clock(d.since)} ile ${clock(d.now)} arası`);
   L.push(`Bulgu: ${counts(d).map(([s, n]) => `${n} ${s}`).join(', ')} · ${d.groups.filter((g) => g.status === 'yeni').length} yeni · ${d.fixed.length} çözülmüş${d.silenced.length ? ` · ${d.silenced.length} susturulmuş` : ''}`);
+  if (d.skippedToday) L.push(skippedLine(d.skippedToday));
   if (d.setup) L.push(setupLine(d.setup));
   if (d.added?.length) L.push('', `## Listeye eklenen yeni ekranlar (${d.added.length})`, ...d.added.slice(0, 30).map((s) => `- ${s.path} (${s.name})`), ...(d.added.length > 30 ? [`- ve ${d.added.length - 30} ekran daha, tamamı rapor.html içinde`] : []));
   const cov = coverage(d);
@@ -130,6 +133,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);padding:10p
 </style></head><body><main>
 <h1>${esc(d.project)}: günlük kontrol</h1><p class="sub">${stamp(d.now)} · ${esc(d.env)} ortamı · ${esc(headline(d))}</p>
 <div class="f" role="group" aria-label="Bulguları süz"><button aria-pressed="true" data-f="">Tümü ${d.groups.length}</button><button aria-pressed="false" data-f="d:yeni">Yeni ${d.groups.filter((g) => g.status === 'yeni').length}</button><button aria-pressed="false" data-f="a:ekran">Ekran ${d.groups.filter((g) => g.area === 'ekran').length}</button><button aria-pressed="false" data-f="a:log">Log ${d.groups.filter((g) => g.area === 'log').length}</button></div>
+${d.skippedToday ? `<p>${esc(skippedLine(d.skippedToday))}</p>` : ''}
 ${d.setup ? `<p>${esc(setupLine(d.setup))}</p>` : ''}
 ${cov.length ? `<ul class="u">${cov.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
 ${d.added?.length ? `<h2>Listeye eklenen yeni ekranlar <span>${d.added.length}</span></h2><ul>${d.added.map((s) => `<li>${esc(s.name)} <code>${esc(s.path)}</code></li>`).join('')}</ul>` : ''}

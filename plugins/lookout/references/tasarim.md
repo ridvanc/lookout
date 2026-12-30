@@ -23,6 +23,15 @@ Amaç: "daha modern olsun" demek değil, geliştiricinin bugün uygulayabileceğ
 - Sol kenarlar ve satır yükseklikleri aynı mı? Etiketler hep üstte ya da hep solda mı?
 - Zorunlu alanlar ayırt ediliyor mu, 10'dan çok alan başlıklarla gruplanmış mı?
 
+**İşin akışı**
+
+Ekrandaki işi kullanıcı gibi baştan sona bir kez düşün.
+- İşin bittiği ekrandan anlaşılıyor mu: ne eksik, ne boş, ne düzeltilecek? "94 / 834" değil "12 zorunlu alan eksik".
+- Hangi tıklama, bekleme ya da başka ekrana bakma kalkabilir? Önizle, Uygula, Yenile düğmesi çoğu zaman sonucu kendiliğinden göstermekle kalkar.
+- Seçimin başka yerde neyi değiştireceği, olmadan önce tek cümleyle yazıyor mu?
+- Birden çok yerde kullanılan kayıt, listede nerede kullanıldığını söylüyor mu?
+- Kod, kimlik ve kolon adı yerine kullanıcının sözcükleri mi var? Hata mesajı ne yapılacağını söylüyor mu?
+
 **Öncelik**
 - Ekranda tek bir ana düğme var mı, yeri diğer ekranlarla aynı mı? Sil düğmesi Kaydet'e yapışık mı?
 - Kullanıcının en çok baktığı bilgi kaydırmadan görünüyor mu?

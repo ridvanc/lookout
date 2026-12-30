@@ -9,7 +9,7 @@ if (Number(process.versions.node.split('.')[0]) < 22) {
   process.exit(2);
 }
 
-const { analyze, pickVisual } = await import('./lib/analyze.mjs');
+const { analyze, pickToday, pickVisual, sameDay } = await import('./lib/analyze.mjs');
 const { ConfigError, loadConfig, loadScreens, routeFingerprint } = await import('./lib/config.mjs');
 const { appendScreens } = await import('./lib/new-screens.mjs');
 const { renderHtml, renderSummary } = await import('./lib/report.mjs');
@@ -21,6 +21,7 @@ const DETAIL_VERSION = 2;
 
 const HELP = `Kullanım: node run.mjs [seçenekler]
   --only /a,/b       yalnız bu ekranlar (düzeltme sonrası doğrulama; geçmişi değiştirmez)
+  --all              bugün bakılmış ekranlara da baştan bak
   --base-url URL     başka adreste dene, ör. http://localhost:4200
   --no-logs          loglara bakma
   --no-ui            ekranlara bakma
@@ -33,7 +34,7 @@ const HELP = `Kullanım: node run.mjs [seçenekler]
 
 const { values: opt } = parseArgs({
   options: {
-    only: { type: 'string' }, 'base-url': { type: 'string' }, 'no-logs': { type: 'boolean' }, 'no-ui': { type: 'boolean' }, since: { type: 'string' },
+    only: { type: 'string' }, all: { type: 'boolean' }, 'base-url': { type: 'string' }, 'no-logs': { type: 'boolean' }, 'no-ui': { type: 'boolean' }, since: { type: 'string' },
     budget: { type: 'string' }, 'no-login': { type: 'boolean' }, discover: { type: 'boolean' }, setup: { type: 'boolean' }, root: { type: 'string' }, help: { type: 'boolean' },
   },
 });
@@ -97,10 +98,19 @@ async function main() {
     screens = screens.filter((s) => chunk.includes(s) || parents.has(s.path));
     log(`Kurulum: kalan ${left} ekrandan ${chunk.length} tanesine bakılacak`);
   }
+  // Aynı gün ikinci çalıştırma bütün listeyi baştan gezmez. Günün ilk kontrolü her zaman tamdır.
+  let skippedToday = 0;
+  if (!partial && !opt.setup && !opt.all && !opt['no-ui'] && !retry) {
+    const today = pickToday(screens, state, now, screens.filter(isLeft).slice(0, cfg.setupChunk));
+    skippedToday = screens.length - today.length;
+    screens = today;
+    if (skippedToday) log(`Bugün bakılmış ${skippedToday} ekran atlanıyor (hepsi için --all)`);
+  }
+  const narrow = skippedToday > 0;
   const worried = new Set(Object.values(state.open).filter((v) => v.details).map((v) => v.screen));
   const details = partial || opt.setup
     ? { minutes: 60, limit: partial ? Infinity : cfg.setupChunk, revisit: partial, worried }
-    : { minutes: cfg.detailMinutes && Math.min(15, cfg.detailMinutes + left * 0.12), limit: cfg.setupChunk, revisit: left < 20, perScreen: left < 20 ? 60000 : undefined, worried };
+    : { minutes: cfg.detailMinutes && Math.min(15, cfg.detailMinutes + left * 0.12), limit: cfg.setupChunk, revisit: left < 20 && !narrow, perScreen: left < 20 ? 60000 : undefined, worried };
 
   const outDir = join(outRoot, (partial ? 'dogrulama_' : '') + folderName(now));
   for (const d of ['ekran', 'kanit']) mkdirSync(join(outDir, d), { recursive: true });
@@ -136,7 +146,7 @@ async function main() {
 
     const added = ui?.added ?? [];
     const listed = [...all, ...added];
-    const { groups, silenced, fixed, next } = analyze({ cfg, ui, logs, state, now, partial });
+    const { groups, silenced, fixed, next } = analyze({ cfg, ui, logs, state, now, partial, narrow });
     let setup = null;
     if (ui?.ok && !partial && details.minutes) {
       const done = (p) => { (next.screens[p] ??= {}).setupAt ??= now.toISOString(); next.screens[p].setupV = DETAIL_VERSION; };
@@ -148,14 +158,17 @@ async function main() {
     let visual = null;
     if (ui?.ok && !partial && cfg.visualPerDay > 0) {
       for (const s of added) next.screens[s.path].addedAt = now.toISOString();
-      const pick = pickVisual(ui.results, { ...state, screens: { ...state.screens, ...Object.fromEntries(added.map((s) => [s.path, next.screens[s.path]])) } }, cfg.visualPerDay);
+      // Gözle bakma payı günlüktür: bugün bakılan ekran ikinci kontrolde yeniden gösterilmez.
+      const seen = (p) => narrow && sameDay(state.screens[p]?.visualAt, now);
+      const quota = Math.max(0, cfg.visualPerDay - all.filter((s) => seen(s.path)).length);
+      const pick = pickVisual(ui.results.filter((r) => !seen(r.path)), { ...state, screens: { ...state.screens, ...Object.fromEntries(added.map((s) => [s.path, next.screens[s.path]])) } }, quota);
       visual = { changed: pick.changed, files: await ui.makeSheets(pick.list) };
       for (const r of pick.list) next.screens[r.path].visualAt = now.toISOString();
     }
 
     const fp = routeFingerprint(cfg);
     const data = {
-      project: cfg.project, env: cfg.env, baseUrl: cfg.baseUrl, now, since, ui, logs, groups, silenced, fixed, visual, partial, added, setup, screenCount: Math.max(partial ? screens.length : listed.length, ui?.results?.length ?? 0),
+      project: cfg.project, env: cfg.env, baseUrl: cfg.baseUrl, now, since, ui, logs, groups, silenced, fixed, visual, partial, added, setup, skippedToday, screenCount: Math.max(partial ? screens.length : listed.length, ui?.results?.length ?? 0),
       routesChanged: !!(fp && state.routes && fp !== state.routes), durationMs: Date.now() - now,
       sampleOf: Object.fromEntries((ui?.results ?? []).filter((r) => r.url).map((r) => [r.path, r.url.replace(cfg.baseUrl, '')])),
     };

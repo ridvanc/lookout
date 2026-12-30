@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { analyze, pickVisual } from '../plugins/lookout/scripts/lib/analyze.mjs';
+import { analyze, pickToday, pickVisual } from '../plugins/lookout/scripts/lib/analyze.mjs';
 import { renderHtml, renderSummary } from '../plugins/lookout/scripts/lib/report.mjs';
 
 const cfg = { ignore: [], thresholds: { pageMs: 5000 } };
@@ -24,6 +24,18 @@ test('ertesi gün: süren, yayılan ve düzelen ayrılır', () => {
   assert.equal(two.groups[0].status, 'yayılıyor');
   assert.equal(two.groups[0].since, '2026-12-29');
   assert.deepEqual(two.fixed.map((x) => x.title), ['Çevrilmemiş metin anahtarı']);
+});
+
+test('aynı gün: bakılmış sağlam ekran atlanır, detayın listesi birlikte gelir', () => {
+  const now = new Date('2026-12-29T12:00:00');
+  const at = (d) => ({ scannedAt: new Date(`${d}T08:00:00`).toISOString() });
+  const screens = ['/saglam', '/arizali', '/hafif', '/dun', '/liste', '/liste/:id', '/kurulum'].map((path) => ({ path }));
+  screens.push({ path: '/oncelikli', priority: true });
+  const state = {
+    screens: Object.fromEntries(screens.map((s) => [s.path, at(s.path === '/dun' ? '2026-12-28' : '2026-12-29')])),
+    open: { a: { screen: '/arizali', severity: 'orta' }, b: { screen: '/hafif', severity: 'düşük' }, c: { screen: '/liste/:id', severity: 'yüksek' }, d: { source: 'api', severity: 'kritik' } },
+  };
+  assert.deepEqual(pickToday(screens, state, now, [screens[6]]).map((s) => s.path), ['/arizali', '/dun', '/liste', '/liste/:id', '/kurulum', '/oncelikli']);
 });
 
 test('bakılamayan ekran ve okunamayan log "düzelmiş" sayılmaz', () => {

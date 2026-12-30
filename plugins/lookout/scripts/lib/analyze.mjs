@@ -1,4 +1,5 @@
 import { hash } from './config.mjs';
+import { parentOf } from './new-screens.mjs';
 
 // 'tasarım' arıza değildir: ölçülebilen boşluk ve yerleşim kusurları ayrı başlıkta durur.
 export const SEVERITIES = ['kritik', 'yüksek', 'orta', 'düşük', 'tasarım'];
@@ -60,6 +61,9 @@ const KINDS = {
 const STYLE_NAMES = { baslik: 'Sayfa başlığı', birincil_dugme: 'Ana düğme', tablo_basligi: 'Tablo başlığı', tablo_hucresi: 'Tablo yazısı', tarih_bicimi: 'Tarih biçimi' };
 // Ekran zaten bozuksa boşluk/yavaşlık karşılaştırması anlamsız olur.
 const HARD = new Set(['not_found', 'crash', 'frozen', 'blank_page', 'page_http', 'nav_error', 'api_5xx', 'api_failed', 'api_hang', 'body_error', 'page_exception', 'spinner']);
+
+// Bunlar ekranları birbiriyle karşılaştırır; listenin bir parçasına bakınca ne bulunur ne çözülmüş sayılır.
+const COMPARED = new Set(['style_outlier', 'date_outlier'].map((k) => hash(`${k}|`, 6)));
 
 const raise = (sev) => SEVERITIES[Math.max(0, SEVERITIES.indexOf(sev) - 1)];
 const median = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
@@ -130,7 +134,7 @@ function ignored(cfg, g, today) {
 }
 
 /** Ham sonuçları gruplar, önem verir, önceki kontrolle karşılaştırır ve yeni durumu hesaplar. */
-export function analyze({ cfg, ui, logs, state, now, partial }) {
+export function analyze({ cfg, ui, logs, state, now, partial, narrow = false }) {
   const today = now.toLocaleDateString('sv'); // yerel gün, yyyy-aa-gg
   const results = ui?.ok ? ui.results : [];
   const scanned = new Set(results.map((r) => r.path));
@@ -138,7 +142,7 @@ export function analyze({ cfg, ui, logs, state, now, partial }) {
   // Detay penceresindeki bulgu, ancak o pencere bugün yine açıldıysa çözülmüş sayılır.
   const checked = (v) => scanned.has(v.screen) && (!v.details || looked.get(v.screen).detailsWhole || v.details.every((d) => looked.get(v.screen).looked?.includes(d)));
   if (!partial) for (const r of results) historyFindings(r, state.screens[r.path]);
-  if (!partial) for (const [r, f] of styleOutliers(results)) r.findings.push(f);
+  if (!partial && !narrow) for (const [r, f] of styleOutliers(results)) r.findings.push(f);
 
   const all = uiGroups(results, cfg);
   for (const g of logs?.groups ?? []) {
@@ -178,7 +182,7 @@ export function analyze({ cfg, ui, logs, state, now, partial }) {
   const resolved = new Map();
   if (!partial) {
     for (const [k, v] of Object.entries(state.open)) {
-      if (present.has(k) || !(v.source ? okSources.has(v.source) : checked(v))) continue;
+      if (present.has(k) || (narrow && COMPARED.has(k.split('|')[1])) || !(v.source ? okSources.has(v.source) : checked(v))) continue;
       delete open[k];
       const id = `${v.title}|${v.severity}`;
       resolved.set(id, { title: v.title, severity: v.severity, screens: [...(resolved.get(id)?.screens ?? []), ...(v.screen ? [v.screen] : [])] });
@@ -201,6 +205,20 @@ export function analyze({ cfg, ui, logs, state, now, partial }) {
     screens[r.path] = { ...p, scannedAt: now.toISOString(), ...(!broken && { rows: r.rows, hash: r.hash, loads: [...(p.loads ?? []), r.loadMs].slice(-10) }), ...(r.detailsDone && { detailAt: now.toISOString() }), ...(r.idle && { idle: [...new Set([...(p.idle ?? []), ...r.idle])], idleAt: p.idleAt ?? now.toISOString() }), ...(r.todo && { detailFrom: r.detailFrom ?? p.detailFrom ?? 0 }) };
   }
   return { groups, silenced, fixed, next: { ...state, version: 1, screens, open } };
+}
+
+export const sameDay = (iso, now) => !!iso && new Date(iso).toLocaleDateString('sv') === now.toLocaleDateString('sv');
+
+/**
+ * Bugün daha önce kontrol yapıldıysa yeniden bakılacak ekranlar: bugün bakılmamış, arızası açık, öncelikli
+ * ve kurulumda sırası gelen (`left`) ekranlar. Örnek kaydını listeden bulan ekranın listesi de gelir.
+ */
+export function pickToday(screens, state, now, left = []) {
+  const minor = new Set(['düşük', 'tasarım']);
+  const broken = new Set(Object.values(state.open).filter((v) => v.screen && !minor.has(v.severity)).map((v) => v.screen));
+  const want = screens.filter((s) => s.priority || broken.has(s.path) || left.includes(s) || !sameDay(state.screens[s.path]?.scannedAt, now));
+  const parents = new Set(want.filter((s) => /\/:\w/.test(s.path) && !s.start && !s.sample).map((s) => s.from ?? parentOf(s.path)));
+  return screens.filter((s) => want.includes(s) || parents.has(s.path));
 }
 
 // Liste ilk kez dolarken yüzlerce yeni ekran gelebilir; o gün sığmayan ertesi günlerde ilk sıradadır.

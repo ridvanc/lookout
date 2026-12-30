@@ -5,6 +5,7 @@
 - `.lookout/ayar.json`: proje ayarı, depoya girer
 - `.lookout/ayar.yerel.json`: kişisel ayar, aynı alanlar, depoya girmez, öncekini ezer
 - `.lookout/ekranlar.json`: ekran listesi
+- `.lookout/sorular.md`: script'in ölçemediği, Claude'un her gün sorduğu sorular; depoya girer. `.sensei/lead.md` varsa yeni sorular oraya yazılır
 - Log kaynağı örnekleri
 - Ne nerede saklanır
 

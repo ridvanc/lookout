@@ -18,6 +18,7 @@ Bulamadıklarını tek seferde sor:
 
 - Hangi ortam taranacak? Test ya da staging öner. Canlı da olur, tarama veri değiştirmez, ama yük bindirir.
 - Loglara nasıl ulaşılıyor? Dosya, `kubectl`, `docker`, Elasticsearch, Loki. Okuma izni varsa canlı ortamın logunu öner, ekranlar testte taransa bile: gerçek kullanıcının yaşadığı hata yalnız orada görünür. Kaynağın adına ortamı yaz, ör. `api-canli`.
+- Kullanıcıların ya da yöneticinizin sizden önce fark ettiği son iki üç sorun neydi? Kendi cümleleriyle yeter; hatırlamıyorlarsa geç.
 - Giriş nasıl? Kullanıcı adı ve şifreyle giriliyorsa kontrol her sabah kendisi girer. SMS kodu gibi ek adım varsa oturum düştükçe geliştirici açılan pencerede giriş yapar.
 
 Şifre ve token isteme, dosyaya yazma. Giriş bilgisi her geliştiricinin kendi `~/.lookout/giris.json` dosyasında durur. Script ilk çalıştırmada boş satırını ekler; kullanıcıya yolu söyle, kendisi doldursun. O dosyayı açma, içeriğini okuma: şifre sohbete girer.
@@ -47,6 +48,8 @@ Her ekran için düşün:
 - `priority: true`: durursa iş duran en çok 10-15 ekran. Her gün ilk sırada taranır.
 - `from`: `/siparisler/:id` gibi detay ekranında örnek kaydın bulunacağı liste ekranı.
 - `start` ve `steps`: "Listele" düğmesine basmadan dolmayan ya da satıra tıklayınca açılan ekranlar. Kaydet, sil, onayla gibi düğmeleri yazma; script zaten basmaz.
+
+Kullanıcının 1. adımda anlattığı sorunlar için `${CLAUDE_PLUGIN_ROOT}/references/kacan.md` dosyasının 2. ve 3. bölümünü uygula: ölçülebileni ekran ayarına, ölçülemeyeni soru listesine yaz.
 
 Çıkış, dosya indirme ve yazdırma adreslerini listeye alma.
 
@@ -87,4 +90,4 @@ Ekipteki herkes aynı kontrolü çalıştırabilsin diye plugin'i projeye tanıt
 
 Projeyi açan geliştiriciye Claude Code plugin'i kurmayı kendisi önerir.
 
-Kullanıcıya özetle: kaç ekran, hangi log kaynakları, ne kadar sürdü, neye bakılamıyor, diğer geliştiricilerin kendi bilgisayarında ne tanımlaması gerekiyor (`~/.lookout/giris.json` içindeki kullanıcı adı ve şifre, farklıysa `ayar.yerel.json`). `.lookout/ayar.json`, `.lookout/ekranlar.json`, `.lookout/.gitignore` ve `.claude/settings.json` depoya girecek; commit için onay al.
+Kullanıcıya özetle: kaç ekran, hangi log kaynakları, ne kadar sürdü, neye bakılamıyor, diğer geliştiricilerin kendi bilgisayarında ne tanımlaması gerekiyor (`~/.lookout/giris.json` içindeki kullanıcı adı ve şifre, farklıysa `ayar.yerel.json`). `.lookout/ayar.json`, `.lookout/ekranlar.json`, `.lookout/.gitignore`, varsa soru listesi (`.lookout/sorular.md` ya da `.sensei/lead.md`) ve `.claude/settings.json` depoya girecek; commit için onay al.

@@ -118,7 +118,7 @@ test('popup ve drawer nasıl açılırsa açılsın içine girer', { timeout: 30
     assert.ok(opened(two.of('/')).includes('Ekstre'));
     // İzin değişince hepsi yeniden denenir; bir sonraki gün denenmez.
     posts.clear();
-    const three = await run();
+    const three = await run('--all');
     assert.equal(opened(three.of('/')).length, 12);
     assert.deepEqual([...posts].sort(), ['musteri/ekstre', 'musteri/getir']);
   });

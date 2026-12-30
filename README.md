@@ -56,6 +56,10 @@ Boş bırakırsanız tarayıcı penceresi açılır, girişi siz yaparsınız.
 
 **3. Başka projeler.** Plugin bilgisayara bir kez kurulur. Her projede yalnız `/lookout:setup` çalıştırılır.
 
+**Her gün ne olur.** Günün ilk `/lookout:check` komutu bütün ekranları açar, çünkü dün sağlam olan ekran bugün bozulmuş olabilir; süre `budgetMinutes` ile sınırlıdır, yetişmeyen ekran ertesi gün ilk sıraya geçer. Aynı gün yeniden çalıştırınca yalnız arızası açık, öncelikli ve o gün bakılmamış ekranlara bakar. Hepsine baştan baksın isterseniz `/lookout:check hepsine baştan bak` yazın.
+
+**Kaçan sorun.** Bir kullanıcı ya da yönetici sorunu sizden önce fark ettiyse `/lookout:check kaçan <sorun>` yazın. Claude neden kaçtığını bulur; ölçülebiliyorsa ayara, ölçülemiyorsa `.lookout/sorular.md` listesine yazar ve her gün sorar. Projede [sensei](https://github.com/ridvanc/sensei) varsa ikisi aynı listeyi kullanır.
+
 Sonradan gelen ekranları günlük tarama kendisi bulur, bakar ve listeye ekler. React Router kullanan projede menüde olmayan ekranları da bulur.
 
 Setup'ın eklediği ekip ayarı şudur:

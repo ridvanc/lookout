@@ -58,6 +58,10 @@ If you leave it empty, a browser window opens and you sign in yourself.
 
 **3. Other projects.** The plugin is installed once per computer. In each project, only `/lookout:setup` is needed.
 
+**What happens each day.** The first `/lookout:check` of the day opens every screen, because a screen that was fine yesterday may be broken today. The time is limited by `budgetMinutes`; screens that do not fit go first the next day. Run it again on the same day and it only looks at screens with open problems, priority screens and screens not yet seen that day. To go through everything again, type `/lookout:check hepsine baştan bak`.
+
+**Missed problems.** When a user or a manager notices something before you do, type `/lookout:check kaçan <problem>`. Claude finds out why it was missed and writes it to the settings if the scan can measure it, or to the list in `.lookout/sorular.md`, which it asks about every day. If the project uses [sensei](https://github.com/ridvanc/sensei), both share one list.
+
 The daily scan finds screens added later, checks them and adds them to the list. In projects that use React Router it also finds screens that are not in the menu.
 
 The team setting added by setup:
